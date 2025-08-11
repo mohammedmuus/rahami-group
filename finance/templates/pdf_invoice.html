@@ -1,0 +1,172 @@
+<!-- finance/templates/finance/pdf_report.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Cashew Processing Invoice Report</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            margin: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .header img {
+            height: 50px;
+        }
+        .section {
+            margin-bottom: 20px;
+        }
+        .section h2 {
+            color: #1a4731;
+            font-size: 16px;
+            border-bottom: 1px solid #4ade80;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #d1d5db;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f0fdf4;
+            color: #1a4731;
+        }
+        .total-row {
+            font-weight: bold;
+            background-color: #f0fdf4;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        .grid div {
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .revenue-box {
+            background-color: #dcfce7;
+            color: #1a4731;
+        }
+        .cost-box {
+            background-color: #fee2e2;
+            color: #7f1d1d;
+        }
+        .profit-box {
+            background-color: #dcfce7;
+            color: #1a4731;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="{{ STATIC_URL }}images/pdf.png" alt="Logo">
+            <h1>CASHEW PROCESSING INVOICE REPORT</h1>
+            <p>Rahami Agri Chain Ltd.</p>
+            <p>Generated on: {{ report.generated_at }}</p>
+        </div>
+
+        <div class="section">
+            <h2>Client Information</h2>
+            <p><strong>Customer:</strong> {{ invoice.customer_name|default:"N/A" }}</p>
+            <p><strong>Invoice Date:</strong> {{ invoice.created_at|date:"Y-m-d" }}</p>
+            <p><strong>Invoice Type:</strong> {{ invoice.invoice_type|title }}</p>
+            <p><strong>Quantity:</strong> {{ invoice.quantity_kg|floatformat:2 }} kg</p>
+        </div>
+
+        <div class="section">
+            <h2>Processing Summary</h2>
+            <p><strong>RCN Required:</strong> {{ report.rcn_required|floatformat:2 }} kg</p>
+            <p><strong>Processing Yield:</strong> {{ report.processed_kg|div:invoice.quantity_kg|mul:100|floatformat:2 }}%</p>
+            <p><strong>Total Processing Cost:</strong> {{ report.cost|floatformat:0|intcomma }} TZS</p>
+            <p><strong>Expected Revenue:</strong> {{ report.revenue|floatformat:0|intcomma }} TZS</p>
+        </div>
+
+        <div class="section">
+            <h2>Product Output Breakdown</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product Grade</th>
+                        <th>Distribution (%)</th>
+                        <th>Quantity (kg)</th>
+                        <th>Unit Price (USD)</th>
+                        <th>Value (TZS)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in report.breakdown %}
+                    <tr>
+                        <td>{{ item.grade|upper }}</td>
+                        <td>{{ item.pct|floatformat:1 }}%</td>
+                        <td>{{ item.qty|floatformat:2 }}</td>
+                        <td>${{ item.usd|floatformat:2 }}</td>
+                        <td>{{ item.value|floatformat:0|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4">TOTAL REVENUE</td>
+                        <td>{{ report.revenue|floatformat:0|intcomma }} TZS</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>Waste Products Summary</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Waste Type</th>
+                        <th>Quantity (kg)</th>
+                        <th>Value (TZS)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for label, value in report.waste_breakdown.items %}
+                    <tr>
+                        <td>{{ label|title }}</td>
+                        <td>{{ value.weight_kg|floatformat:2 }}</td>
+                        <td>{{ value.value_tzs|floatformat:0|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>Financial Summary</h2>
+            <div class="grid">
+                <div class="revenue-box">
+                    <p class="font-semibold">Total Revenue</p>
+                    <p class="text-lg font-bold">TZS {{ report.revenue|floatformat:0|intcomma }}</p>
+                </div>
+                <div class="cost-box">
+                    <p class="font-semibold">Total Costs</p>
+                    <p class="text-lg font-bold">TZS {{ report.cost|floatformat:0|intcomma }}</p>
+                </div>
+                <div class="profit-box">
+                    <p class="font-semibold">Net Profit</p>
+                    <p class="text-lg font-bold">TZS {{ report.net_profit|floatformat:0|intcomma }}</p>
+                    <p class="text-xs">Margin: {{ report.margin|floatformat:2 }}%</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

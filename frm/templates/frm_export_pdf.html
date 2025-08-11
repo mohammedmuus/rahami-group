@@ -1,0 +1,98 @@
+{% load static %}
+{% load humanize %}
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Farmer Cashew Report</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 12px; color: #333; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .logo { height: 60px; }
+    .title { text-align: right; }
+    .title h1 { font-size: 18px; color: #006400; margin: 0; }
+    .title p { margin: 0; font-size: 12px; color: #666; }
+    .section-title { color: #006400; font-weight: bold; margin: 20px 0 10px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+    .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    .info-table td { padding: 4px 8px; vertical-align: top; }
+    .comparison-table, .summary-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .comparison-table th, .comparison-table td,
+    .summary-table th, .summary-table td {
+      border: 1px solid #ccc;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .comparison-table th { background-color: #f0f0f0; }
+    .highlight { background-color: #e6ffed; font-weight: bold; }
+    .footer { margin-top: 30px; font-size: 10px; text-align: center; color: #999; }
+    .summary-boxes { display: flex; gap: 10px; margin-top: 20px; }
+    .box { flex: 1; text-align: center; padding: 10px; border-radius: 5px; font-weight: bold; font-size: 14px; }
+    .blue { background: #e6f0ff; color: #004080; }
+    .red { background: #ffe6e6; color: #800000; }
+    .green { background: #e6ffe6; color: #006600; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img src="{{ STATIC_ROOT }}/images/pdf.png" class="logo" alt="Rahami Logo">
+    <div class="title">
+      <h1>FARMER CASHEW PURCHASE REPORT</h1>
+      <p>Rahami Agri Chain Ltd.</p>
+      <p><small>Generated on: {{ report.generated_at }}</small></p>
+    </div>
+  </div>
+
+  <div class="section-title">Farmer Information</div>
+  <table class="info-table">
+    <tr>
+      <td><strong>Farmer:</strong> {{ report.customer_name }}</td>
+      <td><strong>Total RCN Supplied:</strong> {{ report.rcn_quantity|floatformat:2 }} kg</td>
+    </tr>
+    <tr>
+      <td><strong>Waste Removed:</strong> {{ report.waste_percentage|floatformat:2 }}%</td>
+      <td><strong>Usable Semi Output:</strong> {{ report.semi_kg|floatformat:2 }} kg ({{ report.semi_percentage|floatformat:1 }}%)</td>
+    </tr>
+    <tr>
+      <td><strong>Base Semi Price per Kg:</strong> {{ report.semi_price_standard|floatformat:0|intcomma }} TZS</td>
+      <td><strong>Uplift Margin:</strong> {{ report.uplift_percentage }}%</td>
+    </tr>
+  </table>
+
+  <div class="section-title">Price Comparison</div>
+  <table class="comparison-table">
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>Total Value (TZS)</th>
+        <th>Rate per RCN Kg</th>
+        <th>Semi Rate per Kg</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Standard</td>
+        <td>{{ report.value_standard|intcomma }}</td>
+        <td>{{ report.rate_standard|intcomma }}</td>
+        <td>{{ report.semi_price_standard|intcomma }}</td>
+      </tr>
+      <tr class="highlight">
+        <td>Rahami Enhanced</td>
+        <td>{{ report.value_uplifted|intcomma }}</td>
+        <td>{{ report.rate_uplifted|intcomma }}</td>
+        <td>{{ report.semi_price_uplifted|intcomma }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="summary-boxes">
+    <div class="box blue">Rahami Enhanced Value<br>{{ report.value_uplifted|intcomma }} TZS</div>
+    <div class="box red">Standard Value<br>{{ report.value_standard|intcomma }} TZS</div>
+    <div class="box green">Farmer Gain<br>{{ report.farmer_gain|intcomma }} TZS</div>
+  </div>
+
+  <div class="footer">
+    This report demonstrates how Rahami empowers farmers by offering a fairer, uplifted rate based on semi-processing value.<br>
+    &copy; Made For Rahami Agro Limited
+  </div>
+</body>
+</html>

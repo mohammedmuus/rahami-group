@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Allocation Detail: {{ allocation.batchCode }}</h1>
+
+<div class="bg-white p-6 rounded-xl shadow max-w-3xl mx-auto space-y-6">
+  <section>
+    <h2 class="text-xl font-semibold mb-3">Basic Allocation Info</h2>
+    <table class="w-full text-left table-auto border-collapse">
+      <tbody>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100 w-48">Batch Code</th>
+          <td class="border px-4 py-2">{{ allocation.batchCode }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Processor</th>
+          <td class="border px-4 py-2">{{ allocation.processorName }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Task</th>
+          <td class="border px-4 py-2">{{ allocation.task }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Weight Allocated (kg)</th>
+          <td class="border px-4 py-2">{{ allocation.weightAllocated }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Weight Returned (kg)</th>
+          <td class="border px-4 py-2">{{ allocation.weightReturned|default:"-" }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Start Time</th>
+          <td class="border px-4 py-2">{{ allocation.startTime|date:"d M Y H:i" }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">End Time</th>
+          <td class="border px-4 py-2">{{ allocation.endTime|default:"-"|date:"d M Y H:i" }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Supervisor</th>
+          <td class="border px-4 py-2">{{ allocation.supervisorName }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Status</th>
+          <td class="border px-4 py-2 capitalize">{{ allocation.status }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2 class="text-xl font-semibold mb-3">Enhanced Allocation Details</h2>
+    {% if enhanced %}
+    <table class="w-full text-left table-auto border-collapse">
+      <tbody>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100 w-56">Raw Material Cost</th>
+          <td class="border px-4 py-2">{{ enhanced.rawMaterialCost }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Shell Cost</th>
+          <td class="border px-4 py-2">{{ enhanced.shellCost }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Kernel Weight (kg)</th>
+          <td class="border px-4 py-2">{{ enhanced.kernelWeight }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Shell Weight (kg)</th>
+          <td class="border px-4 py-2">{{ enhanced.shellWeight }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Total Cost</th>
+          <td class="border px-4 py-2">{{ enhanced.total_cost }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Actual Weight (kg)</th>
+          <td class="border px-4 py-2">{{ enhanced.actual_weight }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Cost per Kg</th>
+          <td class="border px-4 py-2">{{ enhanced.cost_per_kg|floatformat:2 }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Allocated Percentage (%)</th>
+          <td class="border px-4 py-2">{{ enhanced.allocated_percentage|floatformat:2 }}</td>
+        </tr>
+        <tr>
+          <th class="border px-4 py-2 bg-gray-100">Unused Weight (kg)</th>
+          <td class="border px-4 py-2">{{ enhanced.unused_weight|floatformat:2 }}</td>
+        </tr>
+      </tbody>
+    </table>
+    {% else %}
+    <p class="italic text-gray-600">No enhanced allocation data available.</p>
+    {% endif %}
+  </section>
+
+  <div class="pt-6">
+    <a href="{% url 'process_allocation:allocation_list' %}" class="text-green-600 hover:underline">&larr; Back to list</a>
+  </div>
+</div>
+
+<style>
+  table th, table td {
+    vertical-align: middle;
+  }
+</style>
+{% endblock %}

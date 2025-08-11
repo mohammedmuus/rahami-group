@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Inventory Report</h1>
+
+<form method="get" class="mb-4 flex flex-wrap gap-4 items-end">
+  <div>
+    <label class="block text-sm font-medium">Start Date</label>
+    <input type="date" name="start_date" value="{{ start_date }}" class="border rounded px-2 py-1">
+  </div>
+  <div>
+    <label class="block text-sm font-medium">End Date</label>
+    <input type="date" name="end_date" value="{{ end_date }}" class="border rounded px-2 py-1">
+  </div>
+  <div>
+    <label class="block text-sm font-medium">Submodule</label>
+    <select name="type" class="border rounded px-2 py-1">
+      <option value="all" {% if report_type == "all" %}selected{% endif %}>All</option>
+      <option value="delivery" {% if report_type == "delivery" %}selected{% endif %}>Deliveries</option>
+      <option value="receipt" {% if report_type == "receipt" %}selected{% endif %}>Warehouse Receipts</option>
+    </select>
+  </div>
+  <button type="submit" class="bg-green-700 text-white px-4 py-2 rounded">Filter</button>
+  <a href="{% url 'reports:export_inventory_excel' %}?start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="bg-blue-700 text-white px-4 py-2 rounded">Excel</a>
+  <a href="{% url 'reports:export_inventory_pdf' %}?start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="bg-red-700 text-white px-4 py-2 rounded" target="_blank">PDF</a>
+  <a href="{% url 'reports:report_dashboard' %}" class="bg-green-700 text-white px-4 py-2 rounded">Back to Dashboard</a>
+</form>
+
+{% if page_obj %}
+<div class="w-full overflow-x-auto">
+  <div class="overflow-y-auto max-h-72 md:max-h-[30rem]">
+    <table class="min-w-full bg-white rounded shadow mt-4">
+      <thead class="bg-green-800 text-white">
+        <tr>
+          <th class="py-2 px-4">Type</th>
+          <th class="py-2 px-4">Farmer / AMCO</th>
+          <th class="py-2 px-4">Date</th>
+          <th class="py-2 px-4">Warehouse</th>
+          <th class="py-2 px-4">Weight (KG)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in page_obj %}
+        <tr class="text-center border-t">
+          <td class="py-2 px-4">{{ entry.entry_type }}</td>
+          <td class="py-2 px-4">{{ entry.payee_or_client }}</td>
+          <td class="py-2 px-4">{{ entry.date }}</td>
+          <td class="py-2 px-4">{{ entry.warehouse }}</td>
+          <td class="py-2 px-4">{{ entry.amount }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="mt-4 flex justify-center space-x-1">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">&laquo;</a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="px-3 py-1 bg-green-600 text-white rounded">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?page={{ num }}&start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">&raquo;</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+<p class="text-gray-500 mt-4">No entries found for selected filters.</p>
+{% endif %}
+{% endblock %}

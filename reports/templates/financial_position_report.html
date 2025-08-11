@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 text-center text-green-800">
+  Statement of Financial Position
+</h1>
+
+<!-- Filter Form -->
+<form method="get" class="mb-6 flex flex-wrap gap-4 items-end justify-center">
+  <div>
+    <label class="block text-sm font-medium">Start Date</label>
+    <input type="date" name="start_date" value="{{ start_date }}" class="border rounded px-2 py-1">
+  </div>
+  <div>
+    <label class="block text-sm font-medium">End Date</label>
+    <input type="date" name="end_date" value="{{ end_date }}" class="border rounded px-2 py-1">
+  </div>
+  <button type="submit" class="bg-green-700 text-white px-4 py-2 rounded">Filter</button>
+  {% if start_date and end_date %}
+    <a href="{% url 'reports:export_financial_position_excel' %}?start_date={{ start_date }}&end_date={{ end_date }}"
+       class="bg-blue-700 text-white px-4 py-2 rounded">Excel</a>
+    <a href="{% url 'reports:export_financial_position_pdf' %}?start_date={{ start_date }}&end_date={{ end_date }}"
+       target="_blank" class="bg-red-700 text-white px-4 py-2 rounded">PDF</a>
+  {% endif %}
+  <a href="{% url 'reports:report_dashboard' %}" class="bg-gray-600 text-white px-4 py-2 rounded">Back to Dashboard</a>
+</form>
+
+{% if totals %}
+<div class="w-full overflow-x-auto">
+  <div class="overflow-y-auto max-h-[40rem]">
+    <table class="min-w-full bg-white rounded shadow-md border border-gray-200 mt-4 text-sm">
+      <thead class="bg-green-800 text-white text-left">
+        <tr>
+          <th class="py-2 px-4">Description</th>
+          <th class="py-2 px-4 text-right">Amount (TZS)</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- Non Current Assets -->
+        <tr class="bg-gray-100 font-semibold"><td colspan="2" class="px-4 py-2">Non-Current Assets</td></tr>
+        {% for asset in non_current_assets %}
+        <tr>
+          <td class="px-4 py-2">{{ asset.category }}</td>
+          <td class="px-4 py-2 text-right">{{ asset.amount|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2" class="text-gray-500 px-4 py-2">No non-current assets</td></tr>
+        {% endfor %}
+        <tr class="font-bold border-t">
+          <td class="px-4 py-2">Total Non-Current Assets</td>
+          <td class="px-4 py-2 text-right">{{ totals.non_current_assets|floatformat:2 }}</td>
+        </tr>
+
+        <!-- Current Assets -->
+        <tr class="bg-gray-100 font-semibold"><td colspan="2" class="px-4 py-2">Current Assets</td></tr>
+        {% for asset in current_assets %}
+        <tr>
+          <td class="px-4 py-2">{{ asset.category }}</td>
+          <td class="px-4 py-2 text-right">{{ asset.amount|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2" class="text-gray-500 px-4 py-2">No current assets</td></tr>
+        {% endfor %}
+        <tr class="font-bold border-t">
+          <td class="px-4 py-2">Total Current Assets</td>
+          <td class="px-4 py-2 text-right">{{ totals.current_assets|floatformat:2 }}</td>
+        </tr>
+
+        <!-- Total Assets -->
+        <tr class="font-bold border-t bg-green-100">
+          <td class="px-4 py-2">TOTAL ASSETS</td>
+          <td class="px-4 py-2 text-right">{{ totals.total_assets|floatformat:2 }}</td>
+        </tr>
+
+        <!-- Non-Current Liabilities -->
+        <tr class="bg-gray-100 font-semibold"><td colspan="2" class="px-4 py-2">Non-Current Liabilities</td></tr>
+        {% for liab in non_current_liabilities %}
+        <tr>
+          <td class="px-4 py-2">{{ liab.category }}</td>
+          <td class="px-4 py-2 text-right">{{ liab.amount|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2" class="text-gray-500 px-4 py-2">No non-current liabilities</td></tr>
+        {% endfor %}
+        <tr class="font-bold border-t">
+          <td class="px-4 py-2">Total Non-Current Liabilities</td>
+          <td class="px-4 py-2 text-right">{{ totals.non_current_liabilities|floatformat:2 }}</td>
+        </tr>
+
+        <!-- Current Liabilities -->
+        <tr class="bg-gray-100 font-semibold"><td colspan="2" class="px-4 py-2">Current Liabilities</td></tr>
+        {% for liab in current_liabilities %}
+        <tr>
+          <td class="px-4 py-2">{{ liab.category }}</td>
+          <td class="px-4 py-2 text-right">{{ liab.amount|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2" class="text-gray-500 px-4 py-2">No current liabilities</td></tr>
+        {% endfor %}
+        <tr class="font-bold border-t">
+          <td class="px-4 py-2">Total Current Liabilities</td>
+          <td class="px-4 py-2 text-right">{{ totals.current_liabilities|floatformat:2 }}</td>
+        </tr>
+
+        <!-- Totals -->
+        <tr class="font-bold border-t bg-green-100">
+          <td class="px-4 py-2">TOTAL LIABILITIES</td>
+          <td class="px-4 py-2 text-right">{{ totals.total_liabilities|floatformat:2 }}</td>
+        </tr>
+        <tr class="font-bold border-t">
+          <td class="px-4 py-2">EQUITY</td>
+          <td class="px-4 py-2 text-right">{{ totals.equity|floatformat:2 }}</td>
+        </tr>
+        <tr class="font-bold border-t bg-green-100">
+          <td class="px-4 py-2">TOTAL EQUITY & LIABILITIES</td>
+          <td class="px-4 py-2 text-right">{{ totals.total_assets|floatformat:2 }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<p class="text-gray-500 mt-6 text-center">No data found for selected period.</p>
+{% endif %}
+
+{% endblock %}

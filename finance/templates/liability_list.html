@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 text-center">Manage Liabilities</h1>
+
+<div class="flex flex-wrap gap-3 mb-4">
+  <a href="{% url 'finance:liability_create' %}" class="bg-green-700 text-white px-4 py-2 rounded">+ Add Liability</a>
+  <a href="{% url 'finance:liability_categories' %}" class="bg-gray-700 text-white px-4 py-2 rounded">Manage Liability Categories</a>
+  <a href="{% url 'finance:finance_dashboard' %}" class="bg-blue-600 text-white px-4 py-2 rounded">← Back to Finance Dashboard</a>
+</div>
+
+<div class="overflow-x-auto">
+  <table class="min-w-full bg-white rounded-xl shadow text-sm">
+    <thead class="bg-green-700 text-white">
+      <tr>
+        <th class="py-2 px-3">Name</th>
+        <th class="py-2 px-3">Category</th>
+        <th class="py-2 px-3">Due Date</th>
+        <th class="py-2 px-3">Amount</th>
+        <th class="py-2 px-3">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for l in liabilities %}
+      <tr class="text-center border-t">
+        <td class="py-2 px-3">{{ l.name }}</td>
+        <td class="py-2 px-3">{{ l.category.name }}</td>
+        <td class="py-2 px-3">{{ l.due_date|default:"-" }}</td>
+        <td class="py-2 px-3">{{ l.amount }}</td>
+        <td class="py-2 px-3 flex justify-center gap-2">
+          <a href="{% url 'finance:liability_update' l.pk %}" class="text-blue-600 hover:underline">Edit</a>
+          <form method="post" action="{% url 'finance:liability_delete' l.pk %}" onsubmit="return confirm('Delete this liability?');">
+            {% csrf_token %}
+            <button type="submit" class="text-red-600 hover:underline">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5" class="text-gray-500 py-3">No liabilities recorded yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

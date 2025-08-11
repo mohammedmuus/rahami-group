@@ -1,0 +1,22 @@
+# Python / Django
+venv/
+.env
+*.pyc
+_pycache_/
+*.sqlite3
+media/
+staticfiles/
+logs/
+.coverage
+pytest_cache/
+
+# Node (if you keep the landing page)
+node_modules/
+dist/
+.build/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

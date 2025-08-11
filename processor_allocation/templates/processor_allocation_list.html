@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load custom_tags %}
+{% block content %}
+
+<h1 class="text-2xl font-bold mb-4">Processor Allocations</h1>
+
+<div class="flex space-x-2 mb-4">
+  <a href="{% url 'process_allocation:allocation_create' %}"
+     class="bg-green-600 text-white px-3 py-1 rounded text-sm inline-block hover:bg-green-700 transition">
+    + New Allocation
+  </a>
+  <a href="{% url 'process_allocation:supervisor_create' %}"
+     class="bg-blue-600 text-white px-3 py-1 rounded text-sm inline-block hover:bg-blue-700 transition">
+    + Add Supervisor
+  </a>
+</div>
+
+<div class="overflow-x-auto">
+  <div class="overflow-y-auto custom-scroll" style="max-height: 30rem;">
+    <table class="w-full table-auto bg-white shadow rounded">
+      <thead class="bg-green-800 text-white text-xs sm:text-sm">
+        <tr class="text-center">
+          <th class="px-2 py-2">#</th>
+          <th class="px-3 py-2">Batch</th>
+          <th class="px-3 py-2">Processor</th>
+          <th class="px-3 py-2">Task</th>
+          <th class="px-3 py-2">Order</th>
+          <th class="px-3 py-2">Allocated (kg)</th>
+          <th class="px-3 py-2">Returned (kg)</th>
+          <th class="px-3 py-2">Start</th>
+          <th class="px-3 py-2">End</th>
+          <th class="px-3 py-2">Supervisor</th>
+          <th class="px-3 py-2">Status</th>
+          <th class="px-3 py-2">Kernel (kg)</th>
+          <th class="px-3 py-2">Grades</th> <!-- New column for grades -->
+          <th class="px-3 py-2">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for allocation in allocations %}
+        <tr class="text-center border-b hover:bg-gray-50">
+          <td class="px-2 py-2">{{ forloop.counter }}</td>
+          <td class="px-3 py-2">{{ allocation.batchCode }}</td>
+          <td class="px-3 py-2">{{ allocation.processorName }}</td>
+          <td class="px-3 py-2">{{ allocation.task }}</td>
+          <td class="px-3 py-2">{{ allocation.order }}</td>
+          <td class="px-3 py-2">{{ allocation.enhancedallocation.kernelWeight|floatformat:2 }}</td>
+          <td class="px-3 py-2">{{ allocation.weightReturned|floatformat:2 }}</td>
+          <td class="px-3 py-2">{{ allocation.startTime|date:"d M Y H:i" }}</td>
+          <td class="px-3 py-2">{{ allocation.endTime|date:"d M Y H:i" }}</td>
+          <td class="px-3 py-2">{{ allocation.supervisorName|default:"----" }}</td>
+          <td class="px-3 py-2">{{ allocation.status }}</td>
+          <td class="px-3 py-2">{{ allocation.weightReturned|floatformat:2 }}</td>
+          <td class="px-3 py-2">
+  <!-- Calculated percentages using weightReturned -->
+  W180: {{ allocation.enhancedallocation.grade_W180_kg|calculate_percentage:allocation.weightReturned|default:0|floatformat:2 }}% - {{ allocation.enhancedallocation.grade_W180_kg|default:0|floatformat:2 }} kg<br>
+  W240: {{ allocation.enhancedallocation.grade_W240_kg|calculate_percentage:allocation.weightReturned|default:0|floatformat:2 }}% - {{ allocation.enhancedallocation.grade_W240_kg|default:0|floatformat:2 }} kg<br>
+  W320: {{ allocation.enhancedallocation.grade_W320_kg|calculate_percentage:allocation.weightReturned|default:0|floatformat:2 }}% - {{ allocation.enhancedallocation.grade_W320_kg|default:0|floatformat:2 }} kg<br>
+  WB: {{ allocation.enhancedallocation.grade_BB_kg|calculate_percentage:allocation.weightReturned|default:0|floatformat:2 }}% - {{ allocation.enhancedallocation.grade_BB_kg|default:0|floatformat:2 }} kg<br>
+  LWP: {{ allocation.enhancedallocation.grade_LWP1_kg|calculate_percentage:allocation.weightReturned|default:0|floatformat:2 }}% - {{ allocation.enhancedallocation.grade_LWP1_kg|default:0|floatformat:2 }} kg<br>
+  LWP2: {{ allocation.enhancedallocation.grade_LWP2_kg|calculate_percentage:allocation.weightReturned|default:0|floatformat:2 }}% - {{ allocation.enhancedallocation.grade_LWP2_kg|default:0|floatformat:2 }} kg<br>
+  LWP3: {{ allocation.enhancedallocation.grade_Split_kg|calculate_percentage:allocation.weightReturned|default:0|floatformat:2 }}% - {{ allocation.enhancedallocation.grade_Split_kg|default:0|floatformat:2 }} kg
+</td>
+          <td class="px-3 py-2">
+            <a href="{% url 'process_allocation:allocation_detail' allocation.pk %}" class="text-blue-600 hover:underline">Detail</a>
+            <a href="{% url 'process_allocation:allocation_edit' allocation.pk %}" class="text-green-600 hover:underline ml-2">Edit</a>
+            <form method="post" action="{% url 'process_allocation:allocation_delete' allocation.pk %}"
+                  onsubmit="return confirm('Are you sure you want to delete this allocation?');" class="inline">
+              {% csrf_token %}
+              <button type="submit" class="text-red-600 hover:underline ml-2">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="14" class="px-3 py-2 text-center">No allocations found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+.custom-scroll { scrollbar-width: thin; scrollbar-color: #047857 #f1f5f9; }
+.custom-scroll::-webkit-scrollbar { width: 6px; }
+.custom-scroll::-webkit-scrollbar-thumb { background-color: #047857; border-radius: 4px; }
+.custom-scroll::-webkit-scrollbar-track { background-color: #f1f5f9; }
+</style>
+{% endblock %}

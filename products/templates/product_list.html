@@ -1,0 +1,36 @@
+<!-- templates/product_list.html -->
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">All Products</h1>
+<a href="{% url 'products:product_create' %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-4 inline-block">+ Add Product</a>
+<div class="overflow-x-auto">
+  <table class="w-full table-auto bg-white shadow rounded">
+    <thead class="bg-green-800 text-white text-sm">
+      <tr>
+        <th class="px-3 py-2 text-center">#</th>
+        <th class="px-3 py-2 text-center">Name</th>
+        <th class="px-3 py-2 text-center">Created</th>
+        <th class="px-3 py-2 text-center">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="text-sm">
+      {% for p in products %}
+      <tr class="border-t text-center">
+        <td class="px-3 py-2">{{ forloop.counter }}</td>
+        <td class="px-3 py-2">{{ p.name }}</td>
+        <td class="px-3 py-2">{{ p.created_at }}</td>
+        <td class="px-3 py-2">
+          <div class="flex justify-center space-x-2">
+            <a href="{% url 'products:product_edit' p.pk %}" class="text-blue-600 hover:underline">Edit</a>
+            <form method="post" action="{% url 'products:product_delete' p.pk %}" onsubmit="return confirm('Delete this product?');">
+              {% csrf_token %}
+              <button type="submit" class="text-red-600 hover:underline">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

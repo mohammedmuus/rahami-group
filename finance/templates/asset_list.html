@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 text-center">Manage Assets</h1>
+
+<div class="flex flex-wrap gap-3 mb-4">
+  <a href="{% url 'finance:asset_create' %}" class="bg-green-700 text-white px-4 py-2 rounded">+ Add Asset</a>
+  <a href="{% url 'finance:asset_categories' %}" class="bg-yellow-600 text-white px-4 py-2 rounded">Manage Asset Categories</a>
+  <a href="{% url 'finance:finance_dashboard' %}" class="bg-blue-600 text-white px-4 py-2 rounded">← Back to Finance Dashboard</a>
+</div>
+
+<div class="overflow-x-auto">
+  <table class="min-w-full bg-white rounded-xl shadow text-sm">
+    <thead class="bg-green-700 text-white">
+      <tr>
+        <th class="py-2 px-3">Name</th>
+        <th class="py-2 px-3">Category</th>
+        <th class="py-2 px-3">Purchase Date</th>
+        <th class="py-2 px-3">Value</th>
+        <th class="py-2 px-3">Current Value</th>
+        <th class="py-2 px-3">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in assets %}
+      <tr class="text-center border-t">
+        <td class="py-2 px-3">{{ a.name }}</td>
+        <td class="py-2 px-3">{{ a.category.name }}</td>
+        <td class="py-2 px-3">{{ a.purchase_date }}</td>
+        <td class="py-2 px-3">{{ a.value }}</td>
+        <td class="py-2 px-3">{{ a.current_value }}</td>
+        <td class="py-2 px-3 flex justify-center gap-2">
+          <a href="{% url 'finance:asset_update' a.pk %}" class="text-blue-600 hover:underline">Edit</a>
+          <form method="post" action="{% url 'finance:asset_delete' a.pk %}" onsubmit="return confirm('Delete this asset?');">
+            {% csrf_token %}
+            <button type="submit" class="text-red-600 hover:underline">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" class="text-gray-500 py-3">No asset records yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

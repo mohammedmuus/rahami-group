@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-xl font-semibold mb-4">Confirm Deletion</h1>
+<p>Are you sure you want to delete farmer <strong>{{ object.firstName }} {{ object.lastName }}</strong>?</p>
+<form method="post" class="mt-4">
+  {% csrf_token %}
+  <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded">Yes, Delete</button>
+  <a href="{% url 'farmers:farmer_list' %}" class="ml-4 text-gray-600">Cancel</a>
+</form>
+{% endblock %}

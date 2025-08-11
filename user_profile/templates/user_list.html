@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="text-xl font-bold mb-4">User Management</h2>
+<a href="{% url 'user_profile:create_user' %}" class="bg-green-700 text-white px-4 py-2 rounded inline-block mb-4">+ New User</a>
+
+<div class="overflow-x-auto">
+  <table class="w-full table-auto bg-white shadow rounded">
+    <thead class="bg-green-800 text-white text-sm">
+      <tr>
+        <th class="py-2 px-4">Name</th>
+        <th class="py-2 px-4">Email</th>
+        <th class="py-2 px-4">Role</th>
+        <th class="py-2 px-4">Access</th>
+        <th class="py-2 px-4">Default Module</th>
+        <th class="py-2 px-4">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+{% for u in users %}
+  <tr class="text-center border-t">
+    <td class="py-2 px-4">{{ u.get_full_name }}</td>
+    <td class="py-2 px-4">{{ u.email }}</td>
+    <td class="py-2 px-4">{{ u.userprofile.get_role_display }}</td>
+    <td class="py-2 px-4">{{ u.userprofile.is_active|default:"N/A"|yesno:"Yes,No" }}</td>
+    <td class="py-2 px-4">{{ u.userprofile.get_default_module_display }}</td>
+    <td class="py-2 px-4 space-x-2">
+      <a href="{% url 'user_profile:edit_user' u.id %}" class="text-blue-600 hover:underline">Edit</a>
+      <a href="{% url 'user_profile:delete_user' u.id %}" class="text-red-600 hover:underline">Delete</a>
+      <a href="{% url 'user_profile:change_password' %}?user_id={{ u.id }}" class="text-yellow-600 hover:underline">Change Password</a>
+    </td>
+  </tr>
+{% empty %}
+  <tr><td colspan="6" class="text-center text-gray-400 py-4">No users found.</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

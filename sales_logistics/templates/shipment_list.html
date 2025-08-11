@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">All Shipments</h1>
+<a href="{% url 'sales_logistics:shipment_create' %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-4 inline-block">+ Create Shipment</a>
+<a href="{% url 'sales_logistics:sales' %}" class="bg-blue-600 text-white px-3 py-1 rounded text-sm">← Back to Sales Dashboard</a>
+<div class="overflow-x-auto">
+  <div class="overflow-y-auto custom-scroll" style="max-height: 40rem;">
+    <table class="w-full table-auto bg-white shadow rounded">
+      <thead class="bg-green-800 text-white text-sm">
+        <tr>
+          <th class="px-3 py-2 text-center">#</th>
+          <th class="px-3 py-2 text-center">Shipment No.</th>
+          <th class="px-3 py-2 text-center">Order</th>
+          <th class="px-3 py-2 text-center">Buyer</th>
+          <th class="px-3 py-2 text-center">Method</th>
+          <th class="px-3 py-2 text-center">Departure</th>
+          <th class="px-3 py-2 text-center">Status</th>
+          <th class="px-3 py-2 text-center">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="text-sm">
+        {% for shipment in shipments %}
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">{{ forloop.counter }}</td>
+          <td class="px-3 py-2">{{ shipment.shipmentNumber }}</td>
+          <td class="px-3 py-2">{{ shipment.order.orderNumber }}</td>
+          <td class="px-3 py-2">{{ shipment.order.buyer.companyName }}</td>
+          <td class="px-3 py-2">{{ shipment.shippingMethod }}</td>
+          <td class="px-3 py-2">{{ shipment.departureDate }}</td>
+          <td class="px-3 py-2">{{ shipment.status|capfirst }}</td>
+          <td class="px-3 py-2">
+            <div class="flex justify-center space-x-2">
+              <a href="{% url 'sales_logistics:shipment_edit' shipment.pk %}" class="text-blue-600 hover:underline">Edit</a>
+              <form method="post" action="{% url 'sales_logistics:shipment_delete' shipment.pk %}" onsubmit="return confirm('Delete this shipment?');">
+                {% csrf_token %}
+                <button type="submit" class="text-red-600 hover:underline">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

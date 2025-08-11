@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Auction Purchases</h1>
+<a href="{% url 'warehouse:auction_purchase_create' %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-4 inline-block">+ Add Purchase</a>
+<a href="{% url 'warehouse:ware_house' %}" class="bg-blue-600 text-white px-3 py-1 rounded text-sm">← Back to Warehouse Dashboard</a>
+
+
+<div class="w-full overflow-x-auto">
+  <div class="overflow-y-auto max-h-72 md:max-h-[30rem]">
+
+<table class="w-full table-auto bg-white shadow rounded text-sm">
+  <thead class="bg-green-800 text-white">
+    <tr>
+      <th class="px-3 py-2">Buyer</th>
+      <th class="px-3 py-2">Qty</th>
+      <th class="px-3 py-2">Price/Kg</th>
+      <th class="px-3 py-2">Total Paid</th>
+      <th class="px-3 py-2">Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for purchase in purchases %}
+    <tr class="border-t text-center">
+      <td class="px-3 py-2">{{ purchase.buyer }}</td>
+      <td class="px-3 py-2">{{ purchase.quantity_kg }}</td>
+      <td class="px-3 py-2">{{ purchase.price_per_kg }}</td>
+      <td class="px-3 py-2">{{ purchase.total_paid }}</td>
+      <td class="px-3 py-2">{{ purchase.payment_status }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+  </div>
+</div>
+
+
+{% endblock %}

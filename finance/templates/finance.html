@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Finance Dashboard</h1>
+
+<!-- Top Section: Notifications & Tasks -->
+<div class="flex flex-col md:flex-row gap-4 mb-6">
+
+  <!-- Notifications -->
+  <div class="bg-white border border-green-200 rounded-xl shadow p-4 w-full md:w-1/2">
+    <h2 class="text-lg font-bold text-green-700 border-b border-green-100 pb-2 mb-3">🔔 Notifications</h2>
+    <div class="max-h-36 overflow-y-auto pr-2 custom-scroll">
+      <ul class="space-y-3 text-sm">
+        {% for note in notifications %}
+          <li class="flex items-start gap-2 p-2 rounded-md
+                     {% if note.type == 'warning' %}bg-yellow-100 text-yellow-800 border-l-4 border-yellow-500
+                     {% elif note.type == 'danger' %}bg-red-100 text-red-800 border-l-4 border-red-600
+                     {% else %}bg-gray-50 text-gray-700 border-l-4 border-gray-300{% endif %}">
+            <div class="flex-1">
+              {{ note.message }}
+              <div class="text-xs text-gray-500 mt-1">{{ note.created_at|date:"M d, H:i" }}</div>
+            </div>
+          </li>
+        {% empty %}
+          <li class="text-gray-500 text-sm">No new notifications.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Tasks -->
+  <div class="bg-white border border-green-200 rounded-xl shadow p-4 w-full md:w-1/2">
+    <h2 class="text-lg font-bold text-green-700 border-b border-green-100 pb-2 mb-3">📋 Tasks</h2>
+    <div class="max-h-40 overflow-y-auto pr-2 custom-scroll space-y-3">
+      {% for task in tasks_support %}
+      <div class="bg-green-50 rounded-md p-3 flex flex-col md:flex-row justify-between gap-2 shadow-sm border border-green-200">
+        <div class="space-y-1">
+          <div class="font-semibold text-green-900">{{ task.title }}</div>
+          <div class="text-green-800 text-sm">{{ task.description }}</div>
+          <div class="text-xs text-gray-500">👤 Assigned by: {{ task.assigned_by.get_full_name }}</div>
+        </div>
+        <div class="flex flex-col text-sm text-right gap-1">
+          {% if task.is_overdue %}
+            <span class="text-red-600 font-semibold">⚠ Deadline Passed</span>
+          {% elif task.is_due_tomorrow %}
+            <span class="text-yellow-600 font-semibold">⏳ Due Tomorrow</span>
+          {% else %}
+            <span class="text-gray-500">📅 Due: {{ task.due_date }}</span>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-gray-500 text-sm">No support tasks assigned.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<!-- Quick Actions -->
+<div class="flex flex-wrap gap-3 mb-6">
+
+  <a href="{% url 'finance:expense_list' %}" class="bg-red-600 text-white px-4 py-2 rounded text-sm">Expenses</a>
+  <a href="{% url 'finance:income_list' %}" class="bg-indigo-600 text-white px-4 py-2 rounded text-sm">Income</a>
+  <a href="{% url 'finance:asset_list' %}" class="bg-yellow-600 text-white px-4 py-2 rounded text-sm">Assets</a>
+  <a href="{% url 'finance:liability_list' %}" class="bg-gray-700 text-white px-4 py-2 rounded text-sm">Liabilities</a>
+  <a href="{% url 'finance:expense_categories' %}" class="bg-green-700 text-white px-4 py-2 rounded text-sm">Expense Categories</a>
+  <a href="{% url 'finance:income_categories' %}" class="bg-indigo-600 text-white px-4 py-2 rounded text-sm">Income Categories</a>
+  <a href="{% url 'finance:asset_categories' %}" class="bg-yellow-600 text-white px-4 py-2 rounded text-sm">Asset Categories</a>
+  <a href="{% url 'finance:liability_categories' %}" class="bg-gray-700 text-white px-4 py-2 rounded text-sm">Liability Categories</a>
+  <a href="{% url 'finance:invoice_selection' %}" class="bg-green-700 text-white px-4 py-2 rounded text-sm">Invoice Generator</a>
+</div>
+
+<!-- Main Finance Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+
+  <!-- Income -->
+  <div class="bg-white rounded-xl shadow">
+    <h2 class="text-center text-white bg-indigo-600 text-lg font-semibold py-2 rounded-t-xl">Income</h2>
+    <ul class="text-sm text-gray-700 divide-y max-h-60 overflow-y-auto custom-scroll p-4">
+      {% for i in incomes %}
+        <li class="py-2 px-2 border border-gray-200 rounded-md mb-2">
+          {{ i.client }} - {{ i.amount }} <br>
+          <span class="text-xs text-gray-500">{{ i.date }}</span>
+        </li>
+      {% empty %}
+        <li class="text-gray-500 text-sm">No income recorded.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Expenses -->
+  <div class="bg-white rounded-xl shadow">
+    <h2 class="text-center text-white bg-red-600 text-lg font-semibold py-2 rounded-t-xl">Expenses</h2>
+    <ul class="text-sm text-gray-700 divide-y max-h-60 overflow-y-auto custom-scroll p-4">
+      {% for e in expenses %}
+        <li class="py-2 px-2 border border-gray-200 rounded-md mb-2">
+          {{ e.category.name }} - {{ e.amount }} <br>
+          <span class="text-xs text-gray-500">{{ e.date }}</span>
+        </li>
+      {% empty %}
+        <li class="text-gray-500 text-sm">No expenses recorded.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Assets -->
+  <div class="bg-white rounded-xl shadow">
+    <h2 class="text-center text-white bg-yellow-600 text-lg font-semibold py-2 rounded-t-xl">Assets</h2>
+    <ul class="text-sm text-gray-700 divide-y max-h-60 overflow-y-auto custom-scroll p-4">
+      {% for a in assets %}
+        <li class="py-2 px-2 border border-gray-200 rounded-md mb-2">
+          {{ a.name }} - {{ a.current_value }} <br>
+          <span class="text-xs text-gray-500">Purchased: {{ a.purchase_date }}</span>
+        </li>
+      {% empty %}
+        <li class="text-gray-500 text-sm">No assets recorded.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Liabilities -->
+  <div class="bg-white rounded-xl shadow">
+    <h2 class="text-center text-white bg-gray-700 text-lg font-semibold py-2 rounded-t-xl">Liabilities</h2>
+    <ul class="text-sm text-gray-700 divide-y max-h-60 overflow-y-auto custom-scroll p-4">
+      {% for l in liabilities %}
+        <li class="py-2 px-2 border border-gray-200 rounded-md mb-2">
+          {{ l.name }} - {{ l.amount }} <br>
+          <span class="text-xs text-gray-500">Due: {{ l.due_date }}</span>
+        </li>
+      {% empty %}
+        <li class="text-gray-500 text-sm">No liabilities recorded.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+</div>
+
+<style>
+  .custom-scroll::-webkit-scrollbar { width: 6px; }
+  .custom-scroll::-webkit-scrollbar-thumb { background-color: #047857; border-radius: 4px; }
+  .custom-scroll::-webkit-scrollbar-track { background-color: #f1f5f9; }
+</style>
+{% endblock %}

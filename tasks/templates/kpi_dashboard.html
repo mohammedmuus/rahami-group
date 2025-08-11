@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="text-2xl font-bold text-green-800 mb-6">📈 Task KPI Dashboard</h2>
+
+<!-- Summary Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mb-10">
+  <div class="bg-white border border-blue-300 shadow rounded-lg p-6">
+    <h3 class="text-sm font-semibold text-blue-700">✅ Completed</h3>
+    <p class="text-3xl font-bold text-blue-800 mt-2">{{ data.completed_tasks }}</p>
+  </div>
+  <div class="bg-white border border-purple-300 shadow rounded-lg p-6">
+    <h3 class="text-sm font-semibold text-purple-700">📝 Approved</h3>
+    <p class="text-3xl font-bold text-purple-800 mt-2">{{ data.approved_tasks }}</p>
+  </div>
+  <div class="bg-white border border-red-300 shadow rounded-lg p-6">
+    <h3 class="text-sm font-semibold text-red-700">❌ Rejected</h3>
+    <p class="text-3xl font-bold text-red-800 mt-2">{{ data.rejected_tasks }}</p>
+  </div>
+  <div class="bg-white border border-yellow-300 shadow rounded-lg p-6">
+    <h3 class="text-sm font-semibold text-yellow-700">🕓 Open</h3>
+    <p class="text-3xl font-bold text-yellow-800 mt-2">{{ data.open_tasks }}</p>
+  </div>
+  <div class="bg-white border border-rose-300 shadow rounded-lg p-6">
+    <h3 class="text-sm font-semibold text-rose-700">⚠ Overdue</h3>
+    <p class="text-3xl font-bold text-rose-800 mt-2">{{ data.overdue_tasks }}</p>
+  </div>
+  <div class="bg-white border border-teal-300 shadow rounded-lg p-6">
+    <h3 class="text-sm font-semibold text-teal-700">⏱ Avg Turnaround</h3>
+    <p class="text-3xl font-bold text-teal-800 mt-2">{{ data.average_turnaround }} days</p>
+  </div>
+  <form method="get" class="flex flex-wrap gap-4 items-center">
+    <select name="module" class="border p-2 rounded">
+      <option value="">All Modules</option>
+      {% for mod in module_choices %}
+        <option value="{{ mod.0 }}" {% if request.GET.module == mod.0 %}selected{% endif %}>{{ mod.1 }}</option>
+      {% endfor %}
+    </select>
+    <input type="date" name="start" value="{{ request.GET.start }}" class="border p-2 rounded">
+    <input type="date" name="end" value="{{ request.GET.end }}" class="border p-2 rounded">
+    <button type="submit" class="bg-green-700 text-white px-4 py-2 rounded">Filter</button>
+    <a href="?export=csv" class="bg-blue-700 text-white px-4 py-2 rounded">Export CSV</a>
+    <a href="{% url 'tasks:task_list' %}" class="bg-green-600 text-white px-4 py-2 rounded">Task List</a>
+  </form>
+
+</div>
+
+<!-- Filters + Chart -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+<!-- Filtered Task Table -->
+<div class="bg-white border border-gray-300 shadow rounded-lg p-6 mt-6">
+  <h3 class="text-lg font-semibold text-green-800 mb-4 border-b border-green-200 pb-2">📋 Filtered Task List</h3>
+  {% if filtered_tasks %}
+    <div class="overflow-x-auto">
+      <table class="min-w-full table-auto text-sm text-left border-collapse">
+        <thead>
+          <tr class="bg-green-100">
+            <th class="px-4 py-2 border">#</th>
+            <th class="px-4 py-2 border">Title</th>
+            <th class="px-4 py-2 border">Module</th>
+            <th class="px-4 py-2 border">Assigned To</th>
+            <th class="px-4 py-2 border">Status</th>
+            <th class="px-4 py-2 border">Due Date</th>
+            <th class="px-4 py-2 border">Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for task in filtered_tasks %}
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-2 border">{{ forloop.counter }}</td>
+              <td class="px-4 py-2 border">{{ task.title }}</td>
+              <td class="px-4 py-2 border">{{ task.get_assigned_to_module_display }}</td>
+              <td class="px-4 py-2 border">
+  {% if task.assigned_to_user %}
+    {{ task.assigned_to_user.username }}
+  {% else %}
+    -
+  {% endif %}
+</td>
+              <td class="px-4 py-2 border">{{ task.get_status_display }}</td>
+              <td class="px-4 py-2 border">{{ task.due_date }}</td>
+              <td class="px-4 py-2 border">{{ task.created_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-gray-600">No tasks match the selected filters.</p>
+  {% endif %}
+</div>
+
+  <div class="w-full">
+    <canvas id="completionChart" height="160"></canvas>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('completionChart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: {{ chart.labels|default:'[]'|safe }},
+    datasets: [
+      {
+        label: '✅ Completed Tasks',
+        data: {{ chart.data|default:'[]'|safe }},
+        borderColor: 'rgb(75, 192, 192)',
+        tension: 0.3,
+        fill: false,
+        pointBackgroundColor: 'rgb(75, 192, 192)'
+      },
+      {
+        label: '❌ Overdue Tasks',
+        data: {{ chart.overdue|default:'[]'|safe }},
+        borderColor: 'rgb(255, 99, 132)',
+        tension: 0.3,
+        fill: false,
+        pointBackgroundColor: 'rgb(255, 99, 132)'
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      tooltip: { enabled: true },
+      legend: { labels: { usePointStyle: true } }
+    },
+    scales: {
+      y: { beginAtZero: true }
+    }
+  }
+});
+</script>
+
+<!-- Breakdown Section -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+  <div class="bg-white border border-gray-300 shadow rounded-lg p-6">
+    <h3 class="text-lg font-semibold text-indigo-700 mb-4 border-b border-indigo-200 pb-2">📦 Tasks by Module</h3>
+    <ul class="text-sm text-gray-700">
+      {% for mod in data.by_module %}
+        <li class="py-1 border-b border-dashed">{{ mod.assigned_to_module }}: <strong>{{ mod.total }}</strong></li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="bg-white border border-gray-300 shadow rounded-lg p-6">
+    <h3 class="text-lg font-semibold text-indigo-700 mb-4 border-b border-indigo-200 pb-2">👤 Tasks by User</h3>
+    <ul class="text-sm text-gray-700">
+      {% for user in data.by_user %}
+        <li class="py-1 border-b border-dashed">{{ user.assigned_to_user__username }}: <strong>{{ user.total }}</strong></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

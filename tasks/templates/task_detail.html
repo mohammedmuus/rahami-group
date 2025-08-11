@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <div class="bg-white border border-green-200 rounded-xl shadow p-6">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl font-bold text-green-800">📌 Task Detail</h2>
+      {% if task.status == "approved" %}
+        <span class="text-sm bg-green-100 text-green-800 px-2 py-1 rounded">✅ Approved</span>
+      {% elif task.status == "assigned" %}
+        <span class="text-sm bg-yellow-100 text-yellow-800 px-2 py-1 rounded">⏳ Assigned</span>
+      {% elif task.status == "rejected" %}
+        <span class="text-sm bg-gray-200 text-red-600 px-2 py-1 rounded">🔒 Rejected</span>
+      {% endif %}
+    </div>
+
+    <div class="mt-4">
+      <h3 class="text-lg font-semibold text-green-700">{{ task.title }}</h3>
+      <p class="text-sm text-gray-600 mt-1">👤 Assigned by: {{ task.assigned_by.get_full_name }}</p>
+      <p class="text-sm text-gray-600">⏰ Due: {{ task.due_date }}</p>
+      <p class="mt-4 text-gray-800 leading-relaxed">{{ task.description }}</p>
+
+      {% if task.requires_approval and request.user == task.assigned_by %}
+        <form method="post" class="mt-6 flex flex-wrap gap-2">
+          {% csrf_token %}
+          <button name="action" value="approve" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded">Approve</button>
+          <button name="action" value="reject" class="bg-red-700 hover:bg-red-800 text-white px-4 py-2 rounded">Reject</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mt-8">
+    <h3 class="text-md font-bold text-green-700 mb-2">💬 Discussion / Responses</h3>
+    <div class="overflow-y-auto custom-scroll border rounded p-3 bg-white max-h-64">
+      {% for response in task.responses.all %}
+        <div class="border-b py-2">
+          <p class="text-sm text-gray-800"><strong>{{ response.sender.get_full_name }}</strong>
+            <em class="text-gray-500">({{ response.timestamp|date:"M d, Y H:i" }})</em></p>
+          <p class="text-gray-700">{{ response.message }}</p>
+          {% if response.attachment %}
+            <a href="{{ response.attachment.url }}" class="text-blue-600 text-sm underline">📎 Download Attachment</a>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="text-gray-500 text-sm italic">No responses yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="mt-6 bg-white border rounded p-4">
+      <h4 class="font-semibold text-gray-700 mb-2">✍ Send a Response</h4>
+      <form method="post" enctype="multipart/form-data" class="space-y-3">
+        {% csrf_token %}
+        {{ response_form.as_p }}
+        <button type="submit" class="bg-indigo-700 text-white px-4 py-2 rounded">Send</button>
+         <a href="{% url 'tasks:task_list' %}"
+   class="inline-block bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold px-4 py-2 rounded mt-4">
+  Back to Task List
+</a>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+<style>
+/* Green custom scrollbar */
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #047857 #f1f5f9;
+}
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background-color: #047857;
+  border-radius: 4px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background-color: #f1f5f9;
+}
+</style>
+{% endblock %}

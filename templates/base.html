@@ -1,0 +1,247 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Rahami Agri</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="{% static 'images/faviconrag.png' %}">
+    <!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+<style>
+  .leaflet-control-attribution {
+    display: none !important;
+  }
+</style>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      const sidebar = document.getElementById("sidebar");
+      const toggleBtn = document.getElementById("sidebarToggle");
+      const settingsBtn = document.getElementById("settingsDropdownBtn");
+      const settingsMenu = document.getElementById("settingsDropdown");
+
+      toggleBtn?.addEventListener("click", () => {
+        sidebar.classList.toggle("w-64");
+        sidebar.classList.toggle("w-20");
+        const labels = sidebar.querySelectorAll(".menu-label");
+        labels.forEach(l => l.classList.toggle("hidden"));
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!settingsBtn.contains(e.target) && !settingsMenu.contains(e.target)) {
+          settingsMenu.classList.add("hidden");
+        }
+      });
+
+      settingsBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        settingsMenu.classList.toggle("hidden");
+      });
+    });
+  </script>
+  <link href="https://unpkg.com/lucide@latest/dist/umd/lucide.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 text-gray-900 ">
+<!-- Logout Icon Top Right -->
+<div id="logoutBtn" class="fixed top-4 right-4 z-50 cursor-pointer p-2 bg-white rounded-full shadow hover:bg-gray-100 transition">
+  <i data-lucide="log-out" class="w-6 h-6 text-red-600"></i>
+</div>
+  <!-- Sidebar Toggle Button (Desktop only) -->
+
+
+
+
+
+  <div class="flex flex-col sm:flex-row">
+    <!-- Sidebar (Desktop only, collapsed by default) -->
+    <aside id="sidebar" class="hidden sm:flex transition-all duration-300 w-20 sm:min-h-screen bg-green-900 text-white p-4 z-40 flex-col">
+     <!-- Now handled by logo icon -->
+<div class="flex items-center justify-center gap-2 mb-6">
+
+  <button id="sidebarToggle" class="focus:outline-none">
+    <img src="{% static 'images/logo-icon2.png' %}" alt="Rahami Logo" class="w-10 h-10">
+  </button>
+  <span class="menu-label hidden text-xs text-white">
+    {{ request.user.role|default:request.user.username|capfirst }}
+  </span>
+</div>
+
+      <ul class="space-y-1">
+          {% if user_group == "admin" or request.user.is_superuser %}
+        <li><a href="/dashboard" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="menu-label hidden">Dashboard</span></a></li>
+        {% endif %}
+          {% if user_group == "admin" or request.user.is_superuser or user_group == "finance" or user_group == "data_entry" %}
+        <li><a href="/finance" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="wallet"></i><span class="menu-label hidden">Finance</span></a></li>
+         {% endif %}
+          {% if user_group == "admin" or request.user.is_superuser or user_group == "finance" %}
+         <li><a href="/tasks" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="check-square"></i><span class="menu-label hidden">Tasks</span></a></li>
+          {% endif %}
+          {% if user_group == "admin" or request.user.is_superuser or user_group == "finance" %}
+  <li>
+    <a href="/rcn/calculator" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700">
+      <i data-lucide="calculator"></i>
+      <span class="menu-label hidden">RCN Calculator</span>
+    </a>
+  </li>
+          <li>
+  <a href="/frm/calculator" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700">
+    <i data-lucide="calculator"></i>
+    <span class="menu-label hidden">Farmer Calculator</span>
+  </a>
+</li>
+{% endif %}
+
+         {% if user_group == "admin" or request.user.is_superuser or user_group == "finance" or user_group == "data_entry" or user_group == "sales" or user_group == "warehouse" %}
+        <li><a href="/processors" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="cpu"></i><span class="menu-label hidden">Processors</span></a></li>
+        <li><a href="/farmers" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="leaf"></i><span class="menu-label hidden">Farmers</span></a></li>
+        <li>
+  <a href="/products" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700">
+    <i data-lucide="package"></i>
+    <span class="menu-label hidden">Products</span>
+  </a>
+</li>
+        <li><a href="/processor_allocation" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="shuffle"></i><span class="menu-label hidden">Allocations</span></a></li>
+        <li><a href="/sales_logistics" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="shopping-cart"></i><span class="menu-label hidden">Sales</span></a></li>
+        <li><a href="/buyers" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="users"></i><span class="menu-label hidden">Buyers</span></a></li>
+        <li><a href="/warehouse" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="warehouse"></i><span class="menu-label hidden">Warehouse</span></a></li>
+        <li><a href="/reports" class="flex items-center gap-2 py-2 px-2 rounded hover:bg-green-700"><i data-lucide="file-bar-chart"></i><span class="menu-label hidden">Reports</span></a></li>
+        {% endif %}
+          {% if user_group == "admin" or request.user.is_superuser %}
+        <li>
+ <details class="group">
+    <summary class="flex items-center justify-between gap-2 py-2 px-2 rounded hover:bg-green-700 cursor-pointer">
+  <div class="flex items-center gap-2">
+    <i data-lucide="settings" class="w-5 h-5"></i>
+    <span class="menu-label hidden">Settings</span>
+  </div>
+  <i data-lucide="chevron-right" class="w-4 h-4 opacity-50 group-open:rotate-90 transition-transform"></i>
+    </summary>
+    <ul class="ml-6 mt-1 text-sm">
+      <li><a href="/user_profile/user" class="block py-1 hover:bg-green-700">User Settings</a></li>
+      <li><a href="/user_profile/change_password/?user_id={{ request.user.id }}" class="block py-1 hover:bg-green-700">Change Password</a></li>
+    </ul>
+  </details>
+</li>
+          {% endif %}
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-6 pb-24">
+      {% block content %}{% endblock %}
+    </main>
+     <!-- Footer -->
+    <footer class="text-xs text-center text-gray-500 mt-4 sm:fixed sm:bottom-4 sm:left-24" style="z-index: -1;">
+      &copy; {{ now|date:'Y' }} Made For Rahami Agro Limited
+    </footer>
+
+  </div>
+
+  <!-- Mobile bottom nav with user_profile dropdown -->
+  <div class="sm:hidden fixed bottom-0 left-0 right-0 bg-green-900 text-white flex justify-around py-2 shadow-md text-xs z-50" style="
+    z-index: 1000;">
+      {% if user_group == "admin" or request.user.is_superuser %}
+    <a href="/dashboard" class="flex flex-col items-center"><i data-lucide="layout-dashboard"></i><span class="text-[10px]">Dashboard</span></a>
+       {% endif %}
+     {% if user_group == "admin" or request.user.is_superuser or user_group == "finance" or user_group == "data_entry" %}
+    <a href="/finance" class="flex flex-col items-center"><i data-lucide="wallet"></i><span class="text-[10px]">Finance</span></a>
+      {% endif %}
+     {% if user_group == "admin" or request.user.is_superuser or user_group == "finance" %}
+      <a href="/tasks" class="flex flex-col items-center"><i data-lucide="check-square"><span class="text-[10px]"></span></i>Tasks</a>
+      {% endif %}
+    {% if user_group == "admin" or request.user.is_superuser or user_group == "finance" %}
+      <a href="/rcn/calculator" class="flex flex-col items-center"><i data-lucide="calculator"><span class="text-[10px]"></span></i>RCN Calculator</a>
+      <a href="/from/calculator" class="flex flex-col items-center text-xs"><i data-lucide="calculator"></i><span>Calculator</span></a>
+      {% endif %}
+      {% if user_group == "admin" or request.user.is_superuser or user_group == "finance" or user_group == "data_entry" or user_group == "sales" or user_group == "warehouse" %}
+
+      <a href="/products" class="flex flex-col items-center"><i data-lucide="package"></i><span class="text-[10px]">Products</span></a>
+
+    <div class="relative">
+      <button id="settingsDropdownBtn" class="flex flex-col items-center"><i data-lucide="settings"></i><span class="text-[10px]">More</span></button>
+      <div id="settingsDropdown" class="absolute bottom-full mb-2 right-0 bg-white text-gray-800 shadow-lg rounded hidden py-2 w-44 text-sm z-50">
+        <a href="/sales_logistics" class="block px-4 py-2 hover:bg-gray-100">Sales</a>
+          <a href="/farmers" class="block px-4 py-2 hover:bg-gray-100"></i>Farmers</span></a>
+           <a href="/processors" class="block px-4 py-2 hover:bg-gray-100">Processors</span></a>
+        <a href="/processor_allocation" class="block px-4 py-2 hover:bg-gray-100">Allocations</a>
+        <a href="/buyers" class="block px-4 py-2 hover:bg-gray-100">Buyers</a>
+        <a href="/warehouse" class="block px-4 py-2 hover:bg-gray-100">Warehouse</a>
+        <a href="/reports" class="block px-4 py-2 hover:bg-gray-100">Reports</a>
+         {% endif %}
+          {% if user_group == "admin" or request.user.is_superuser %}
+        <details class="group">
+  <summary class="flex justify-between items-center px-4 py-2 hover:bg-gray-100 cursor-pointer">
+  <span>Settings</span>
+  <i data-lucide="chevron-right" class="w-4 h-4 opacity-50 group-open:rotate-90 transition-transform"></i>
+</summary>
+  <ul class="ml-4 text-sm">
+    <li><a href="/user_profile/user" class="block px-4 py-2 hover:bg-gray-100">User Settings</a></li>
+    <li><a href="/user_profile/change_password/?user_id={{ request.user.id }}" class="block px-4 py-2 hover:bg-gray-100">Change Password</a></li>
+  </ul>
+</details>
+          {% endif %}
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Keep this for CDN version -->
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {},
+    }
+  }
+</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+  const map = L.map('map').setView([-6.5, 37.5], 6); // Center over Tanzania
+
+  // Tile source: OpenStreetMap
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  // Mtwara Marker
+  L.marker([-10.267, 40.183]).addTo(map)
+    .bindPopup("<b>Mtwara</b><br>Rahami Field Site");
+
+  // Lindi Marker
+  L.marker([-9.997, 39.716]).addTo(map)
+    .bindPopup("<b>Lindi</b><br>Rahami Field Site");
+
+  // Optional: Zoom to bounds
+  const bounds = L.latLngBounds([[-10.5, 29], [-0.5, 41]]);
+  map.fitBounds(bounds);
+</script>
+
+  <script>
+    lucide.createIcons();
+  </script>
+
+
+
+<script>
+  document.getElementById("logoutBtn").addEventListener("click", function () {
+    // Optional: Toast message
+    const toast = document.createElement("div");
+    toast.textContent = "Successfully logged out!";
+    toast.className = "fixed top-5 right-5 bg-green-600 text-white px-4 py-2 rounded shadow z-50";
+    document.body.appendChild(toast);
+
+    // Remove toast after 2 seconds
+    setTimeout(() => {
+      toast.remove();
+      window.location.href = "/auth/login";  // Replace with your actual logout route
+    }, 1000);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,515 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_tags %}
+{% block content %}
+<div class="max-w-7xl mx-auto p-6 bg-gray-50 min-h-screen">
+  <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+    <!-- Header -->
+    <div class="flex items-center gap-3 mb-6">
+      <svg xmlns="http://www.w3.org/2000/svg" class="text-green-600" width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-4h6v4m-6 4h6m1 0a1 1 0 001-1v-6a1 1 0 00-1-1H8a1 1 0 00-1 1v6a1 1 0 001 1h1zM9 7h6M9 3h6m1 0a1 1 0 011 1v2a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1h1z"/>
+      </svg>
+      <h1 class="text-3xl font-bold text-gray-800">RCN Processing Calculator</h1>
+    </div>
+
+    <!-- Form -->
+    <form method="POST" id="rcnForm" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+      {% csrf_token %}
+      <div>
+        <label for="id_customer_name" class="block text-sm font-medium text-gray-700 mb-2">Customer Name</label>
+        {{ form.customer_name }}
+      </div>
+      <div>
+        <label for="id_quantity_kg" class="block text-sm font-medium text-gray-700 mb-2">Order Quantity (kg)</label>
+        {{ form.quantity_kg }}
+      </div>
+      <div>
+        <label for="id_product_type" class="block text-sm font-medium text-gray-700 mb-2">Product Type</label>
+        {{ form.product_type }}
+      </div>
+    </form>
+
+    <!-- AJAX Report Response Placeholder -->
+    <div id="liveReport">
+      <!-- Summary will be injected here by AJAX -->
+    </div>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+// === Toggle Cost Configuration Form (with re-bind after showing) ===
+function bindCostToggle() {
+    var toggleBtn = document.getElementById('toggle-costs');
+    var costForm = document.getElementById('costs-form');
+    if (toggleBtn && costForm) {
+        toggleBtn.addEventListener('click', function() {
+            costForm.classList.toggle('hidden');
+            toggleBtn.textContent = costForm.classList.contains('hidden') ? 'Edit Rates' : 'Hide Rates';
+            if (!costForm.classList.contains('hidden')) {
+                bindCostInputs();
+            }
+        });
+    }
+}
+
+
+// === Toggle Exchange Rate and Prices Form (with re-bind after showing) ===
+function bindExchangeRateToggle() {
+    var toggleBtn = document.getElementById('toggle-prices');
+    var pricesForm = document.getElementById('prices-form');
+    if (toggleBtn && pricesForm) {
+        toggleBtn.addEventListener('click', function() {
+            pricesForm.classList.toggle('hidden');
+            toggleBtn.textContent = pricesForm.classList.contains('hidden') ? 'Edit' : 'Hide';
+            if (!pricesForm.classList.contains('hidden')) {
+                // Re-bind input events for prices/exchange rate
+                document.querySelectorAll('[name="w180_price"],[name="w240_price"],[name="w320_price"],[name="broken_price"],[name="dots_price"],[name="exchange_rate"]').forEach(input => {
+                    input.addEventListener('input', function() {
+                        var result = validateGrades();
+                        if (result.valid) {
+                            updateReport(result.grades);
+                        }
+                    });
+                });
+            }
+        });
+    }
+}
+
+
+  // === Update Other Cost Row ===
+  function updateOtherCost() {
+      var row = document.querySelector('tr[data-cost="other_cost"]');
+      var typeElement = document.querySelector('.cost-other-type');
+      var valueElement = document.querySelector('.cost-other-value');
+      if (!row || !typeElement || !valueElement) return;
+
+      var costValue = parseFloat(valueElement.value) || 0;
+      var appliedKg = parseFloat(row.querySelector('.applied').textContent) || 0;
+      var total = costValue * appliedKg;
+
+      row.querySelector('td:first-child').textContent = 'Other Cost: ' + typeElement.value;
+      row.querySelector('.rate').textContent = costValue.toFixed(1).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      row.querySelector('.total').textContent = total.toFixed(1).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      recalculateGrandTotal();
+  }
+
+  // === Recalculate Grand Total ===
+  function recalculateGrandTotal() {
+      var totalCell = document.getElementById('grand-total-cell');
+      if (!totalCell) return;
+
+      var total = 0;
+      document.querySelectorAll('tr[data-cost] .total').forEach(cell => {
+          var val = parseFloat(cell.textContent.replace(/,/g, '')) || 0;
+          total += val;
+      });
+      totalCell.textContent = total.toFixed(1).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  // === Bind Cost Input Fields ===
+  function bindCostInputs() {
+      var costInputs = document.querySelectorAll('.cost-input');
+      costInputs.forEach(input => {
+          input.addEventListener('input', function() {
+              var row = document.querySelector(`tr[data-cost="${input.name.replace('cost_', '')}"]`);
+              if (!row) return;
+
+              var costValue = parseFloat(input.value) || 0;
+              var appliedKg = parseFloat(row.querySelector('.applied').textContent) || 0;
+              var total = costValue * appliedKg;
+
+              row.querySelector('.rate').textContent = costValue.toFixed(1).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+              row.querySelector('.total').textContent = total.toFixed(1).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+              recalculateGrandTotal();
+          });
+      });
+  }
+
+// === Toggle Grade Distribution Form (with re-bind after showing) ===
+function bindGradeToggle() {
+    var toggleBtn = document.getElementById('toggle-grades');
+    var gradesForm = document.getElementById('grades-form');
+    if (toggleBtn && gradesForm) {
+        toggleBtn.addEventListener('click', function() {
+            gradesForm.classList.toggle('hidden');
+            toggleBtn.textContent = gradesForm.classList.contains('hidden') ? 'Edit Distribution' : 'Hide Distribution';
+            if (!gradesForm.classList.contains('hidden')) {
+                bindGradeInputs();
+            }
+   });
+}
+}
+
+  // === Validate Grade Inputs ===
+  function validateGrades() {
+      var gradeInputs = document.querySelectorAll('.grade-input');
+      var saveBtn = document.getElementById('save-grades');
+      var errorMsg = document.getElementById('grade-error');
+      var quantityKgInput = document.getElementById('id_quantity_kg');
+
+      var defaultGrades = {
+          grade_w180: 24.41,
+          grade_w240: 37.01,
+          grade_w320: 35.81,
+          grade_wb: 0.58,
+          grade_lwp: 1.21,
+          grade_lwp2: 0.78,
+          grade_lwp3: 0.20
+      };
+
+      var total = 0;
+      var values = {};
+      if (gradeInputs.length) {
+          gradeInputs.forEach(input => {
+              var value = parseFloat(input.value) || 0;
+              values[input.name] = value;
+              total += value;
+          });
+      } else {
+          values = { ...defaultGrades };
+          total = Object.values(values).reduce((sum, val) => sum + val, 0);
+          console.log('Using default grades due to missing .grade-input elements');
+      }
+
+      total = Math.round(total * 100) / 100;
+      console.log('Grade values:', values, 'Total:', total);
+
+      var totalCell = document.getElementById('grade-total');
+      if (totalCell) totalCell.textContent = 'Total: ' + total.toFixed(2) + '%';
+
+      var quantityKg = quantityKgInput ? parseFloat(quantityKgInput.value) || 0 : 0;
+      if (Math.abs(total - 100) <= 0.01 && quantityKg > 0) {
+          if (errorMsg) errorMsg.classList.add('hidden');
+          if (saveBtn) saveBtn.disabled = false;
+          return { valid: true, grades: values };
+      } else {
+          if (errorMsg) {
+              errorMsg.classList.remove('hidden');
+              errorMsg.textContent = total === 0 ? 'Please enter valid percentages.' : 'Total percentage must be 100%.';
+          }
+          if (saveBtn) saveBtn.disabled = true;
+          return { valid: false, grades: values };
+      }
+  }
+
+  // === Bind Grade Input Fields for Live Validation and Updates ===
+  function bindGradeInputs() {
+      var gradeInputs = document.querySelectorAll('.grade-input');
+      var saveBtn = document.getElementById('save-grades');
+      var quantityKgInput = document.getElementById('id_quantity_kg');
+
+      if (!quantityKgInput) {
+          console.warn('Quantity input (id_quantity_kg) not found');
+          return;
+      }
+
+      quantityKgInput.addEventListener('input', function() {
+          var result = validateGrades();
+          if (result.valid) {
+              updateReport(result.grades);
+          }
+      });
+
+      if (gradeInputs.length) {
+          gradeInputs.forEach(input => input.addEventListener('input', function() {
+              var result = validateGrades();
+              if (result.valid) {
+                  updateReport(result.grades);
+              }
+          }));
+      }
+
+      if (saveBtn) {
+          saveBtn.addEventListener('click', function() {
+              var result = validateGrades();
+              if (result.valid) {
+                  updateReport(result.grades);
+              }
+          });
+      }
+  }
+
+  // === AJAX Report Reload and Live Binding ===
+  function updateReport(grades) {
+      var reportDiv = document.getElementById('liveReport');
+      var quantityKgInput = document.getElementById('id_quantity_kg');
+      if (!quantityKgInput || !reportDiv) {
+          console.warn('Required elements not found for updateReport');
+          return;
+      }
+
+      var quantity = quantityKgInput.value.trim() || '0';
+      var quantityNum = parseFloat(quantity);
+      if (isNaN(quantityNum) || quantityNum <= 0) {
+          reportDiv.innerHTML = '<p class="text-red-600 font-semibold">Please enter a valid quantity.</p>';
+          console.log('updateReport: Skipped due to invalid quantity_kg: ' + quantity);
+          return;
+      }
+
+      var gradeValidation = validateGrades();
+      if (!gradeValidation.valid) {
+          reportDiv.innerHTML = '<p class="text-red-600 font-semibold">Grade percentages must sum to 100%.</p>';
+          console.log('updateReport: Aborted due to invalid grade total');
+          return;
+      }
+      grades = grades || gradeValidation.grades;
+
+      var customer = document.getElementById('id_customer_name')?.value || '';
+      var product = document.getElementById('id_product_type')?.value || 'premium';
+      var csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+
+      if (!csrfToken) {
+          console.error('CSRF token not found');
+          reportDiv.innerHTML = '<p class="text-red-600 font-semibold">CSRF token missing.</p>';
+          return;
+      }
+
+      var otherCostTypeElement = document.querySelector('.cost-other-type');
+      var otherCostValueElement = document.querySelector('.cost-other-value');
+      var otherCostType = otherCostTypeElement?.value || 'CIF';
+      var otherCostValue = otherCostValueElement?.value.trim() ? parseFloat(otherCostValueElement.value.trim()) : 0;
+      otherCostValue = isNaN(otherCostValue) ? 0 : otherCostValue;
+
+      var data = new URLSearchParams({
+        quantity_kg: quantity,
+        customer_name: customer,
+        product_type: product,
+        cost_other_type: document.querySelector('[name="cost_other_type"]')?.value || 'CIF',
+        cost_other_value: document.querySelector('[name="cost_other_value"]')?.value || 0,
+        grade_w180: grades.grade_w180 || 0,
+        grade_w240: grades.grade_w240 || 0,
+        grade_w320: grades.grade_w320 || 0,
+        grade_wb: grades.grade_wb || 0,
+        grade_lwp: grades.grade_lwp || 0,
+        grade_lwp2: grades.grade_lwp2 || 0,
+        grade_lwp3: grades.grade_lwp3 || 0,
+
+        // Selling prices (by name)
+        price_w180: document.querySelector('[name="w180_price"]')?.value || 7.5,
+        price_w240: document.querySelector('[name="w240_price"]')?.value || 7.5,
+        price_w320: document.querySelector('[name="w320_price"]')?.value || 7.5,
+        price_pieces: document.querySelector('[name="broken_price"]')?.value || 4.0,
+        price_dots: document.querySelector('[name="dots_price"]')?.value || 2.5,
+
+        // Exchange rate (by name)
+        exchange_rate: document.querySelector('[name="exchange_rate"]')?.value || 2400,
+
+        // Cost config, using the cost_ prefix from the input name (per your template)
+        cost_purchasing: document.querySelector('[name="cost_purchasing"]')?.value || 2800,
+        cost_semi: document.querySelector('[name="cost_semi"]')?.value || 700,
+        cost_dry: document.querySelector('[name="cost_dry"]')?.value || 400,
+        cost_pill: document.querySelector('[name="cost_pill"]')?.value || 800,
+        cost_grade: document.querySelector('[name="cost_grade"]')?.value || 160,
+        cost_fumigation: document.querySelector('[name="cost_fumigation"]')?.value || 250,
+        cost_boxNylon: document.querySelector('[name="cost_boxNylon"]')?.value || 260,
+        cost_contingency: document.querySelector('[name="cost_contingency"]')?.value || 200,
+        cost_admin: document.querySelector('[name="cost_admin"]')?.value || 400,
+
+        csrfmiddlewaretoken: csrfToken
+    });
+
+      // ====== NEW: ADD ALL COSTS, PRICES, EXCHANGE RATE FIELDS! ======
+      document.querySelectorAll('.cost-input, [name^="price_"], [name="exchange_rate"]').forEach(input => {
+          if (input.name && input.value !== undefined) {
+              data.set(input.name, input.value);
+          }
+      });
+
+      if (window.isUpdatingReport) {
+          console.log('updateReport: Skipped due to ongoing request');
+          return;
+      }
+      window.isUpdatingReport = true;
+
+      fetch('{% url "rcn:rcn_calculator_ajax" %}', {
+          method: 'POST',
+          headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: data,
+          credentials: 'same-origin'
+      })
+      .then(response => {
+          if (!response.ok) throw new Error('Network response was not ok: ' + response.statusText);
+          return response.json();
+      })
+      .then(data => {
+          console.log('updateReport: response=', data);
+          if (data.success && data.report_html) {
+              reportDiv.innerHTML = data.report_html;
+
+              var updatedTypeElement = document.querySelector('.cost-other-type');
+              var updatedValueElement = document.querySelector('.cost-other-value');
+              if (updatedTypeElement) updatedTypeElement.value = data.report.other_cost_type || 'CIF';
+              if (updatedValueElement) updatedValueElement.value = data.report.other_cost_value || 0;
+
+              var gradeKeys = ['w180', 'w240', 'w320', 'wb', 'lwp', 'lwp2', 'lwp3'];
+              gradeKeys.forEach(key => {
+                  var percentCell = document.getElementById('grade-' + key);
+                  if (percentCell && data.report.grade_percentages && data.report.grade_percentages[key]) {
+                      percentCell.textContent = key.toUpperCase() + ': ' + data.report.grade_percentages[key].toFixed(2) + '%';
+                  }
+
+                  var qtyCell = document.getElementById('qty-' + key);
+                  if (qtyCell && data.report.grade_quantities && data.report.grade_quantities[key]) {
+                      qtyCell.textContent = data.report.grade_quantities[key].toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' kg';
+                  }
+              });
+
+              var totalPercent = gradeKeys.reduce((sum, key) => sum + (data.report.grade_percentages?.[key] || 0), 0);
+              var totalCell = document.getElementById('grade-total');
+              if (totalCell) totalCell.textContent = 'Total: ' + totalPercent.toFixed(2) + '%';
+
+              var generateBtn = document.getElementById('generate-report');
+              if (generateBtn && data.report.order_id) {
+                  generateBtn.addEventListener('click', function() {
+                      window.location.href = '{% url "rcn:rcn_full_report_v" 0 %}'.replace('0', data.report.order_id);
+                  });
+              }
+
+              bindCostToggle();
+              bindExchangeRateToggle();
+              bindCostInputs();
+              bindGradeToggle();
+              bindGradeInputs();
+
+              if (updatedTypeElement) updatedTypeElement.addEventListener('change', updateOtherCost);
+              if (updatedValueElement) updatedValueElement.addEventListener('input', updateOtherCost);
+              if (document.querySelector('tr[data-cost="other_cost"]') && updatedTypeElement && updatedValueElement) updateOtherCost();
+              recalculateGrandTotal();
+          } else {
+              console.error('Error: ' + (data.error || 'Failed to load report.'));
+              reportDiv.innerHTML = '<p class="text-red-600 font-semibold">' + (data.error || 'Could not generate report.') + '</p>';
+          }
+      })
+      .catch(error => {
+          console.error('AJAX Error: ', error);
+          reportDiv.innerHTML = '<p class="text-red-600 font-semibold">Failed to load report: ' + error.message + '</p>';
+      })
+      .finally(() => {
+          window.isUpdatingReport = false;
+      });
+  }
+
+  // === DOMContentLoaded Event Listener ===
+  document.addEventListener('DOMContentLoaded', function() {
+      var reportDiv = document.getElementById('liveReport');
+      if (reportDiv) reportDiv.innerHTML = '';
+
+      var productField = document.getElementById('id_product_type');
+      if (productField && !productField.value) {
+          var premiumOption = Array.from(productField.options).find(opt => opt.text.toLowerCase() === 'premium');
+          if (premiumOption) productField.value = premiumOption.value;
+      }
+
+      function debounce(func, delay) {
+          var timeout;
+          return function() {
+              clearTimeout(timeout);
+              timeout = setTimeout(() => func.apply(this, arguments), delay);
+          };
+      }
+
+      ['id_quantity_kg', 'id_product_type', 'id_customer_name'].forEach(id => {
+          var el = document.getElementById(id);
+          if (el) {
+              el.addEventListener('input', debounce(function() {
+                  var result = validateGrades();
+                  if (result.valid) {
+                      updateReport(result.grades);
+                  }
+              }, 300));
+              el.addEventListener('change', debounce(function() {
+                  var result = validateGrades();
+                  if (result.valid) {
+                      updateReport(result.grades);
+                  }
+              }, 300));
+          }
+      });
+
+      bindCostToggle();
+      bindExchangeRateToggle();
+      bindCostInputs();
+      bindGradeToggle();
+      bindGradeInputs();
+
+      var initialTypeElement = document.querySelector('.cost-other-type');
+      var initialValueElement = document.querySelector('.cost-other-value');
+      if (initialTypeElement) initialTypeElement.addEventListener('change', updateOtherCost);
+      if (initialValueElement) initialValueElement.addEventListener('input', updateOtherCost);
+  });
+</script>
+<script>
+
+  document.addEventListener('DOMContentLoaded', function() {
+  const generateBtn = document.getElementById('generate-report');
+  if (generateBtn) {
+    generateBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+
+      // Gather all the relevant values as above
+      var data = {
+        quantity_kg: document.getElementById('id_quantity_kg')?.value || 0,
+        customer_name: document.getElementById('id_customer_name')?.value || '',
+        product_type: document.getElementById('id_product_type')?.value || 'premium',
+        cost_other_type: document.querySelector('[name="cost_other_type"]')?.value || 'CIF',
+        cost_other_value: document.querySelector('[name="cost_other_value"]')?.value || 0,
+        grade_w180: document.querySelector('[name="grade_w180"]')?.value || 0,
+        grade_w240: document.querySelector('[name="grade_w240"]')?.value || 0,
+        grade_w320: document.querySelector('[name="grade_w320"]')?.value || 0,
+        grade_wb: document.querySelector('[name="grade_wb"]')?.value || 0,
+        grade_lwp: document.querySelector('[name="grade_lwp"]')?.value || 0,
+        grade_lwp2: document.querySelector('[name="grade_lwp2"]')?.value || 0,
+        grade_lwp3: document.querySelector('[name="grade_lwp3"]')?.value || 0,
+        price_w180: document.querySelector('[name="w180_price"]')?.value || 7.5,
+        price_w240: document.querySelector('[name="w240_price"]')?.value || 7.5,
+        price_w320: document.querySelector('[name="w320_price"]')?.value || 7.5,
+        price_pieces: document.querySelector('[name="broken_price"]')?.value || 4.0,
+        price_dots: document.querySelector('[name="dots_price"]')?.value || 2.5,
+        exchange_rate: document.querySelector('[name="exchange_rate"]')?.value || 2400,
+        cost_purchasing: document.querySelector('[name="cost_purchasing"]')?.value || 2800,
+        cost_semi: document.querySelector('[name="cost_semi"]')?.value || 700,
+        cost_dry: document.querySelector('[name="cost_dry"]')?.value || 400,
+        cost_pill: document.querySelector('[name="cost_pill"]')?.value || 800,
+        cost_grade: document.querySelector('[name="cost_grade"]')?.value || 160,
+        cost_fumigation: document.querySelector('[name="cost_fumigation"]')?.value || 250,
+        cost_boxNylon: document.querySelector('[name="cost_boxNylon"]')?.value || 260,
+        cost_contingency: document.querySelector('[name="cost_contingency"]')?.value || 200,
+        cost_admin: document.querySelector('[name="cost_admin"]')?.value || 400,
+      };
+
+      // Create a form and submit
+      var form = document.createElement('form');
+      form.method = 'POST';
+      form.action = '{% url "rcn:rcn_full_report_v" 0 %}'.replace('0', 'live');  // Use a dummy "order_id" or a special "live" endpoint
+      form.target = '_blank'; // open in new tab if you want
+
+      // CSRF
+      var csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+      var csrfInput = document.createElement('input');
+      csrfInput.type = 'hidden';
+      csrfInput.name = 'csrfmiddlewaretoken';
+      csrfInput.value = csrfToken;
+      form.appendChild(csrfInput);
+
+      for (let key in data) {
+        let input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = data[key];
+        form.appendChild(input);
+      }
+      document.body.appendChild(form);
+      form.submit();
+      document.body.removeChild(form);
+    });
+  }
+});
+
+</script>
+
+{% endblock %}

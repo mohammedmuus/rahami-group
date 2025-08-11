@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">
+    {% if allocation_form.instance.pk %}Edit{% else %}Create{% endif %} Allocation
+</h1>
+
+<div class="bg-white p-6 rounded-xl shadow max-w-4xl mx-auto overflow-y-auto custom-scroll" style="max-height: 50rem;">
+<form method="post" class="space-y-4">
+    {% csrf_token %}
+    {{ allocation_form.non_field_errors }}
+
+    <!-- ALLOCATION INFO -->
+    <h2 class="text-xl font-semibold">Allocation Info</h2>
+    {% for field in allocation_form %}
+    {% if field.name == "weightAllocated" %}
+        <div>
+            <label class="block font-semibold mb-1" for="{{ field.id_for_label }}">
+                {{ field.label }} (RCN Required)
+            </label>
+            {{ field }}
+            <small id="{{ field.id_for_label }}_display" class="text-gray-500"></small>
+            {{ field.errors }}
+        </div>
+    {% elif field.name == "consignment" %}
+        <div>
+            <label class="block font-semibold mb-1" for="{{ field.id_for_label }}">Consignment</label>
+            {{ field }}
+            {{ field.errors }}
+        </div>
+    {% else %}
+        <div>
+            <label class="block font-semibold mb-1" for="{{ field.id_for_label }}">
+                {{ field.label }}
+            </label>
+            {{ field }}
+            <small id="{{ field.id_for_label }}_display" class="text-gray-500"></small>
+            {{ field.errors }}
+        </div>
+    {% endif %}
+{% endfor %}
+
+    <hr class="my-6">
+
+    <!-- === SUMMARY === -->
+    <h2 class="text-xl font-bold text-green-700">Summary</h2>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div>
+            <label>Kernel Weight</label>
+            <input type="number" id="id_kernelWeight" class="w-full border rounded" step="0.01" readonly>
+            <input type="hidden" name="kernelWeight" id="id_kernelWeight_hidden">
+        </div>
+        <div>
+            <label>Shell Weight</label>
+            <input type="number" id="id_shellWeight" class="w-full border rounded" step="0.01" readonly>
+            <input type="hidden" name="shellWeight" id="id_shellWeight_hidden">
+        </div>
+        <div>
+            <label>Raw Material Cost</label>
+            <input type="number" id="id_rawMaterialCost" class="w-full border rounded" step="0.01" readonly>
+            <input type="hidden" name="rawMaterialCost" id="id_rawMaterialCost_hidden">
+        </div>
+        <div>
+            <label>Shell Cost</label>
+            <input type="number" id="id_shellCost" class="w-full border rounded" step="0.01" readonly>
+            <input type="hidden" name="shellCost" id="id_shellCost_hidden">
+        </div>
+    </div>
+
+    <hr class="my-6">
+
+    <!-- === PROCESS FLOW STAGES === -->
+    <h2 class="text-xl font-bold text-green-700">Process Flow</h2>
+    <div class="grid grid-cols-3 gap-4">
+        {% for i in "12345" %}
+        <div>
+            <label>Stage {{i}} Input</label>
+            <input type="number" id="id_stage{{i}}_input" class="w-full border rounded" step="0.01" readonly>
+            <input type="hidden" name="stage{{i}}_input" id="id_stage{{i}}_input_hidden">
+        </div>
+        <div>
+            <label>Stage {{i}} Output</label>
+            <input type="number" id="id_stage{{i}}_output" class="w-full border rounded" step="0.01" readonly>
+            <input type="hidden" name="stage{{i}}_output" id="id_stage{{i}}_output_hidden">
+        </div>
+        <div>
+            <label>Stage {{i}} Loss %</label>
+            <input type="number" id="id_stage{{i}}_loss" class="w-full border rounded" step="0.01" readonly>
+            <input type="hidden" name="stage{{i}}_loss" id="id_stage{{i}}_loss_hidden">
+        </div>
+        {% endfor %}
+    </div>
+
+    <hr class="my-6">
+
+    <!-- === GRADE DISTRIBUTION === -->
+    <h2 class="text-xl font-bold text-green-700">Grade Distribution</h2>
+    <div class="border rounded-lg p-4 mb-6 bg-white shadow-sm">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-2 text-sm mb-2">
+            <div>W180: <input type="number" id="id_grade_W180" class="border rounded w-16 px-1 grade-percent" step="0.01">%
+                <input type="hidden" name="grade_W180_kg" id="id_grade_W180_kg">
+            </div>
+            <div>W240: <input type="number" id="id_grade_W240" class="border rounded w-16 px-1 grade-percent" step="0.01">%
+                <input type="hidden" name="grade_W240_kg" id="id_grade_W240_kg">
+            </div>
+            <div>W320: <input type="number" id="id_grade_W320" class="border rounded w-16 px-1 grade-percent" step="0.01">%
+                <input type="hidden" name="grade_W320_kg" id="id_grade_W320_kg">
+            </div>
+            <div>WB: <input type="number" id="id_grade_WB" class="border rounded w-16 px-1 grade-percent" step="0.01">%
+                <input type="hidden" name="grade_BB_kg" id="id_grade_WB_kg">
+            </div>
+            <div>LWP: <input type="number" id="id_grade_LWP" class="border rounded w-16 px-1 grade-percent" step="0.01">%
+                <input type="hidden" name="grade_LWP1_kg" id="id_grade_LWP_kg">
+            </div>
+            <div>LWP2: <input type="number" id="id_grade_LWP2" class="border rounded w-16 px-1 grade-percent" step="0.01">%
+                <input type="hidden" name="grade_LWP2_kg" id="id_grade_LWP2_kg">
+            </div>
+            <div>LWP3: <input type="number" id="id_grade_LWP3" class="border rounded w-16 px-1 grade-percent" step="0.01">%
+                <input type="hidden" name="grade_Split_kg" id="id_grade_LWP3_kg">
+            </div>
+            <div>Total: <span id="grade_total_percent">0.00%</span></div>
+        </div>
+
+        <p class="font-semibold text-sm mb-1">Calculated Quantities (kg)</p>
+        <table class="w-full text-xs text-center border-collapse">
+            <thead>
+                <tr class="bg-gray-100">
+                    <th>W180</th><th>W240</th><th>W320</th>
+                    <th>WB</th><th>LWP</th><th>LWP2</th><th>LWP3</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td id="w180_kg_display">0 kg</td>
+                    <td id="w240_kg_display">0 kg</td>
+                    <td id="w320_kg_display">0 kg</td>
+                    <td id="wb_kg_display">0 kg</td>
+                    <td id="lwp_kg_display">0 kg</td>
+                    <td id="lwp2_kg_display">0 kg</td>
+                    <td id="lwp3_kg_display">0 kg</td>
+                </tr>
+            </tbody>
+        </table>
+        <small id="grade_error" class="text-red-600 block mt-1"></small>
+    </div>
+
+    <hr class="my-6">
+
+    <!-- === WASTE BREAKDOWN === -->
+    <h2 class="text-xl font-bold text-green-700">Waste Breakdown</h2>
+    <div class="border rounded-lg p-4 bg-white shadow-sm">
+        <table class="w-full text-xs text-center border-collapse">
+            <thead>
+                <tr class="bg-gray-100">
+                    <th>Initial</th><th>Moist</th><th>Husk</th>
+                    <th>Pieces</th><th>Dots</th><th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="number" id="id_initialWaste" class="border rounded w-20 text-center" readonly>
+                        <input type="hidden" name="initialWaste" id="id_initialWaste_hidden"></td>
+                    <td><input type="number" id="id_moistureLoss" class="border rounded w-20 text-center" readonly>
+                        <input type="hidden" name="moistureLoss" id="id_moistureLoss_hidden"></td>
+                    <td><input type="number" id="id_huskWaste" class="border rounded w-20 text-center" readonly>
+                        <input type="hidden" name="huskWaste" id="id_huskWaste_hidden"></td>
+                    <td><input type="number" id="id_piecesLoss" class="border rounded w-20 text-center" readonly>
+                        <input type="hidden" name="piecesLoss" id="id_piecesLoss_hidden"></td>
+                    <td><input type="number" id="id_dotsLoss" class="border rounded w-20 text-center" readonly>
+                        <input type="hidden" name="dotsLoss" id="id_dotsLoss_hidden"></td>
+                    <td><input type="number" id="id_waste_kg" class="border rounded w-20 text-center" readonly>
+                        <input type="hidden" name="waste_kg" id="id_waste_kg_hidden"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="flex items-center space-x-2 pt-4">
+        <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">Save</button>
+        <a href="{% url 'process_allocation:allocation_list' %}" class="text-gray-600 hover:underline">Cancel</a>
+    </div>
+</form>
+</div>
+
+<style>
+.custom-scroll { scrollbar-width: thin; scrollbar-color: #047857 #f1f5f9; }
+.custom-scroll::-webkit-scrollbar { width: 6px; }
+.custom-scroll::-webkit-scrollbar-thumb { background-color: #047857; border-radius: 4px; }
+.custom-scroll::-webkit-scrollbar-track { background-color: #f1f5f9; }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const returnedInput = document.getElementById("id_weightReturned");
+    const orderSelect = document.getElementById("id_order");
+    const allocatedInput = document.getElementById("id_weightAllocated");
+    const kernelWeightInput = document.getElementById("id_kernelWeight");
+    const gradePercents = document.querySelectorAll(".grade-percent");
+
+    function syncHidden(id) {
+        const el = document.getElementById(id);
+        const hidden = document.getElementById(id + "_hidden");
+        if (el && hidden) hidden.value = el.value;
+    }
+
+    function updateGradeKg() {
+        const kernel = parseFloat(kernelWeightInput.value) || 0;
+        let total = 0;
+        gradePercents.forEach(inp => total += parseFloat(inp.value) || 0);
+        document.getElementById("grade_total_percent").textContent = total.toFixed(2) + "%";
+
+        if (total > 100) {
+            document.getElementById("grade_error").textContent = "Total grades cannot exceed 100%";
+            return;
+        } else document.getElementById("grade_error").textContent = "";
+
+        gradePercents.forEach(inp => {
+            const percent = parseFloat(inp.value) || 0;
+            const kg = kernel * percent / 100;
+            const gradeName = inp.id.replace("id_grade_", "");
+            const kgHidden = document.getElementById(inp.id + "_kg");
+            if (kgHidden) kgHidden.value = kg.toFixed(2);
+            const display = document.getElementById(gradeName.toLowerCase() + "_kg_display");
+            if (display) display.textContent = kg.toFixed(2) + " kg";
+            syncHidden(inp.id); // Sync percentage for display
+        });
+    }
+
+    gradePercents.forEach(inp => inp.addEventListener("input", updateGradeKg));
+
+    function set(id, value) {
+        const el = document.getElementById(id);
+        if (el) { el.value = value ?? ""; syncHidden(id); }
+    }
+
+    function updateMetrics(orderId, returned, allocated) {
+        fetch(`/processor_allocation/ajax/recalculate-metrics/?order_id=${orderId}&returned=${returned}&allocated=${allocated}`)
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) return;
+                const d = data.data;
+
+                set("id_kernelWeight", d.kernelWeight);
+                set("id_shellWeight", d.shellWeight);
+                set("id_rawMaterialCost", d.rawMaterialCost);
+                set("id_shellCost", d.shellCost);
+                set("id_waste_kg", d.waste_kg);
+
+                for (let i = 1; i <= 5; i++) {
+                    set(`id_stage${i}_input`, d[`stage${i}_input`]);
+                    set(`id_stage${i}_output`, d[`stage${i}_output`]);
+                    set(`id_stage${i}_loss`, d[`stage${i}_loss`]);
+                }
+
+                // Waste
+                set("id_initialWaste", d.waste_breakdown.initialWaste);
+                set("id_moistureLoss", d.waste_breakdown.moisture);
+                set("id_huskWaste", d.waste_breakdown.husks);
+                set("id_piecesLoss", d.waste_breakdown.pieces);
+                set("id_dotsLoss", d.waste_breakdown.dots);
+
+                // Grades (set percentages from data.grades_percent)
+                Object.entries(d.grades_percent || {}).forEach(([k, v]) => {
+                    const el = document.getElementById("id_grade_" + k.toUpperCase());
+                    if (el) el.value = v;
+                });
+                updateGradeKg();
+            });
+    }
+
+    if (returnedInput) {
+        returnedInput.addEventListener("input", function () {
+            const returned = parseFloat(this.value);
+            const orderId = orderSelect.value;
+            const allocated = parseFloat(allocatedInput.value);
+            if (!orderId || isNaN(returned) || isNaN(allocated)) return;
+            updateMetrics(orderId, returned, allocated);
+        });
+    }
+
+    if (orderSelect && allocatedInput) {
+        orderSelect.addEventListener("change", function () {
+            const orderId = this.value;
+            if (!orderId) return;
+            fetch(`/processor_allocation/ajax/calculate-rcn/?order_id=${orderId}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.rcnRequired) {
+                        allocatedInput.value = data.rcnRequired.toFixed(2);
+                        document.getElementById("id_stage1_input").value = data.rcnRequired.toFixed(2);
+                        syncHidden("id_stage1_input");
+                        allocatedInput.dispatchEvent(new Event("input"));
+                    }
+                });
+        });
+    }
+
+    // Initialize grades on page load if instance exists
+    if (document.querySelector("form").method === "post" && kernelWeightInput.value) {
+        updateGradeKg();
+    }
+
+    const consignmentSelect = document.getElementById("id_consignment");
+if (consignmentSelect) {
+  consignmentSelect.addEventListener("change", function () {
+    const consignmentId = this.value;
+    if (!consignmentId) return;
+
+    fetch(`/processor_allocation/ajax/get-sales-quantity/?consignment_id=${consignmentId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.quantity) {
+          const returnedInput = document.getElementById("id_weightReturned");
+          returnedInput.value = data.quantity;
+          returnedInput.dispatchEvent(new Event("input")); // recalculate metrics
+          returnedInput.dispatchEvent(new Event("change"));
+        }
+      });
+  });
+}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="text-xl font-bold mb-4">All Tasks, Requests & Events</h2>
+<a href="{% url 'tasks:create_task' %}" class="bg-green-700 text-white px-4 py-2 rounded mb-4 inline-block">New Task</a>
+<a href="{% url 'tasks:create_event' %}" class="bg-indigo-700 text-white px-4 py-2 rounded mb-4 inline-block">New Event</a>
+<a href="{% url 'tasks:kpi_dashboard' %}" class="bg-gray-700 text-white px-4 py-2 rounded mb-4 inline-block">📊 KPI Dashboard</a>
+<div class="overflow-x-auto">
+  <div class="overflow-y-auto custom-scroll" style="max-height: 14rem;">
+<table class="w-full table-auto bg-white shadow rounded">
+  <thead class="bg-green-800 text-white text-sm">
+    <tr>
+      <th class="py-2 px-4">Title</th>
+      <th class="py-2 px-4">Module</th>
+      <th class="py-2 px-4">Due</th>
+      <th class="py-2 px-4">Status</th>
+      <th class="py-2 px-4">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for task in tasks %}
+    <tr class="text-center border-t">
+      <td class="py-2 px-4">
+  <a href="{% url 'tasks:task_detail' task.id %}" class="text-green-700 font-semibold hover:underline">
+    {{ task.title }}
+  </a>
+</td>
+      <td class="py-2 px-4">{{ task.get_assigned_to_module_display }}</td>
+      <td class="py-2 px-4">{{ task.due_date }}</td>
+      <td class="py-2 px-4">{{ task.get_status_display }}</td>
+      <td class="py-2 px-4">
+        <form method="post" action="{% url 'tasks:update_status' task.id %}">
+          {% csrf_token %}
+          <select name="status" class="border rounded px-2 py-1">
+            <option value="assigned" {% if task.status == 'assigned' %}selected{% endif %}>Assigned</option>
+            <option value="done" {% if task.status == 'done' %}selected{% endif %}>Done</option>
+            <option value="closed" {% if task.status == 'closed' %}selected{% endif %}>Closed</option>
+              <option value="approved" {% if task.status == 'approved' %}selected{% endif %}>Approved</option>
+              <option value="rejected" {% if task.status == 'rejected' %}selected{% endif %}>Rejected</option>
+          </select>
+          <button type="submit" class="ml-2 px-3 py-1 bg-green-600 text-white rounded">Save</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+    <style>
+/* Green custom scrollbar */
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #047857 #f1f5f9;
+}
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background-color: #047857;
+  border-radius: 4px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background-color: #f1f5f9;
+}
+</style>
+{% endblock %}

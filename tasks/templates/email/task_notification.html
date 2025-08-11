@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Task Assigned</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f9fafb;
+        color: #1f2937;
+        padding: 0;
+        margin: 0;
+      }
+      .container {
+        max-width: 600px;
+        margin: auto;
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      }
+      .header {
+        background-color: #047857;
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+      .header img {
+        max-height: 50px;
+        margin-bottom: 10px;
+      }
+      .content {
+        padding: 20px 30px;
+      }
+      .content h2 {
+        color: #047857;
+        font-size: 20px;
+        margin-bottom: 10px;
+      }
+      .task-detail {
+        margin-bottom: 15px;
+      }
+      .task-detail label {
+        font-weight: bold;
+        display: block;
+        margin-bottom: 5px;
+        color: #111827;
+      }
+      .footer {
+        background-color: #f3f4f6;
+        text-align: center;
+        padding: 15px;
+        font-size: 12px;
+        color: #6b7280;
+      }
+      @media screen and (max-width: 600px) {
+        .content {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <img src="https://i.postimg.cc/yNgVrdxC/pdf.png" alt="Rahami Group Logo" />
+        <h1>📌 New Task Notification</h1>
+      </div>
+      <div class="content">
+        <h2>Hello,</h2>
+        <p>You have a new task assigned via Rahami Task Manager.</p><div class="task-detail">
+      <label>📝 Task Title</label>
+      <div>{{ task.title }}</div>
+    </div>
+
+    <div class="task-detail">
+      <label>📄 Description</label>
+      <div>{{ task.description }}</div>
+    </div>
+
+    <div class="task-detail">
+      <label>👤 Assigned By</label>
+      <div>{{ task.assigned_by }}</div>
+    </div>
+
+    <div class="task-detail">
+      <label>⏰ Due Date</label>
+      <div>{{ task.due_date }}</div>
+    </div>
+
+    <div class="task-detail">
+      <label>🔗 View Task</label>
+      <div>
+        <a href="{{ BASE_URL }}{% url 'tasks:task_detail' task.id %}" style="color: #047857; text-decoration: underline;">
+          View Task Details
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    Please log in to your dashboard to manage the task.<br />
+    &copy; {{ now.year }} Rahami Group. All rights reserved.
+  </div>
+</div>
+
+  </body>
+</html>

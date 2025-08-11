@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Profit & Loss Report</h1>
+
+<form method="get" class="mb-4 flex flex-wrap gap-4 items-end">
+  <div>
+    <label class="block text-sm font-medium">Start Date</label>
+    <input type="date" name="start_date" value="{{ start_date }}" class="border rounded px-2 py-1">
+  </div>
+  <div>
+    <label class="block text-sm font-medium">End Date</label>
+    <input type="date" name="end_date" value="{{ end_date }}" class="border rounded px-2 py-1">
+  </div>
+  <div>
+    <label class="block text-sm font-medium">Project</label>
+    <select name="product" class="border rounded px-2 py-1">
+      <option value="all">All Projects</option>
+      {% for product in products %}
+        <option value="{{ product.id }}" {% if selected_product == product.id|stringformat:"s" %}selected{% endif %}>{{ product.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="bg-green-700 text-white px-4 py-2 rounded">Filter</button>
+  <a href="{% url 'reports:export_profit_loss_excel' %}?start_date={{ start_date }}&end_date={{ end_date }}&product={{ selected_product }}" class="bg-blue-700 text-white px-4 py-2 rounded">Excel</a>
+  <a href="{% url 'reports:export_profit_loss_pdf' %}?start_date={{ start_date }}&end_date={{ end_date }}&product={{ selected_product }}" target="_blank" class="bg-red-700 text-white px-4 py-2 rounded">PDF</a>
+  <a href="{% url 'reports:report_dashboard' %}" class="bg-gray-500 text-white px-4 py-2 rounded">Back to Dashboard</a>
+</form>
+
+{% if totals %}
+<form method="post">
+  {% csrf_token %}
+  <div class="w-full overflow-x-auto">
+    <div class="overflow-y-auto max-h-96">
+      <table class="min-w-full bg-white border rounded shadow mt-4">
+        <thead class="bg-green-800 text-white">
+          <tr>
+            <th class="py-2 px-4 text-left">Account Category</th>
+            <th class="py-2 px-4 text-right">Amount (TZS)</th>
+          </tr>
+        </thead>
+        <tbody class="text-sm">
+          <!-- Revenues -->
+          <tr class="border-t font-bold bg-gray-100">
+            <td colspan="2" class="py-2 px-4">Revenues</td>
+          </tr>
+          {% for cat, amt in revenue_dict.items %}
+          <tr>
+            <td class="py-2 px-8">{{ cat }}</td>
+            <td class="py-2 px-4 text-right">
+              <input type="number" name="amount_revenue_{{ cat|slugify }}" class="text-right w-full border-none focus:outline-none input-amount" data-cat="{{ cat }}" data-group="revenue" value="{{ amt|floatformat:2 }}">
+            </td>
+          </tr>
+          {% endfor %}
+          <tr class="border-t bg-gray-200">
+            <td class="py-2 px-4 font-bold">Total Revenues</td>
+            <td class="py-2 px-4 text-right font-bold" id="total_revenue">{{ totals.revenue|floatformat:2 }}</td>
+          </tr>
+
+          <!-- COGS -->
+          <tr class="border-t font-bold bg-gray-100">
+            <td colspan="2" class="py-2 px-4">Cost of Goods Sold (COGS)</td>
+          </tr>
+          {% for cat, amt in cogs_dict.items %}
+          <tr>
+            <td class="py-2 px-8">{{ cat }}</td>
+            <td class="py-2 px-4 text-right">
+              <input type="number" name="amount_cogs_{{ cat|slugify }}" class="text-right w-full border-none focus:outline-none input-amount" data-cat="{{ cat }}" data-group="cogs" value="{{ amt|floatformat:2 }}">
+            </td>
+          </tr>
+          {% endfor %}
+          <tr class="border-t bg-gray-200">
+            <td class="py-2 px-4 font-bold">Total COGS</td>
+            <td class="py-2 px-4 text-right font-bold" id="total_cogs">{{ totals.cogs|floatformat:2 }}</td>
+          </tr>
+
+          <!-- SG&A -->
+          <tr class="border-t font-bold bg-gray-100">
+            <td colspan="2" class="py-2 px-4">Selling, General & Admin (SG&A)</td>
+          </tr>
+          {% for cat, amt in sga_dict.items %}
+          <tr>
+            <td class="py-2 px-8">{{ cat }}</td>
+            <td class="py-2 px-4 text-right">
+              <input type="number" name="amount_sga_{{ cat|slugify }}" class="text-right w-full border-none focus:outline-none input-amount" data-cat="{{ cat }}" data-group="sga" value="{{ amt|floatformat:2 }}">
+            </td>
+          </tr>
+          {% endfor %}
+          <tr class="border-t bg-gray-200">
+            <td class="py-2 px-4 font-bold">Total SG&A</td>
+            <td class="py-2 px-4 text-right font-bold" id="total_sga">{{ totals.sga|floatformat:2 }}</td>
+          </tr>
+
+          <!-- Other Expenses -->
+          <tr class="border-t font-bold bg-gray-100">
+            <td colspan="2" class="py-2 px-4">Other Expenses</td>
+          </tr>
+          {% if other_dict %}
+            {% for cat, amt in other_dict.items %}
+            <tr>
+              <td class="py-2 px-8">{{ cat }}</td>
+              <td class="py-2 px-4 text-right">
+                <input type="number" name="amount_other_{{ cat|slugify }}" class="text-right w-full border-none focus:outline-none input-amount" data-cat="{{ cat }}" data-group="other" value="{{ amt|floatformat:2 }}">
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td class="py-2 px-8">No other expenses</td>
+              <td class="py-2 px-4 text-right">0.00</td>
+            </tr>
+          {% endif %}
+          <tr class="border-t bg-gray-200">
+            <td class="py-2 px-4 font-bold">Total Other Expenses</td>
+            <td class="py-2 px-4 text-right font-bold" id="total_other">{{ totals.other_expenses|floatformat:2 }}</td>
+          </tr>
+
+          <!-- Taxes -->
+          <tr class="border-t font-bold bg-gray-100">
+            <td colspan="2" class="py-2 px-4">Taxes</td>
+          </tr>
+          {% for cat, amt in tax_dict.items %}
+          <tr>
+            <td class="py-2 px-8">{{ cat }}</td>
+            <td class="py-2 px-4 text-right">
+              <input type="number" name="amount_taxes_{{ cat|slugify }}" class="text-right w-full border-none focus:outline-none input-amount" data-cat="{{ cat }}" data-group="taxes" value="{{ amt|floatformat:2 }}">
+            </td>
+          </tr>
+          {% endfor %}
+          <tr class="border-t bg-gray-200">
+            <td class="py-2 px-4 font-bold">Total Taxes</td>
+            <td class="py-2 px-4 text-right font-bold" id="total_taxes">{{ totals.taxes|floatformat:2 }}</td>
+          </tr>
+
+          <!-- Total Payments -->
+          <tr class="border-t bg-gray-200">
+            <td class="py-2 px-4 font-bold">Total Payments</td>
+            <td class="py-2 px-4 text-right font-bold" id="total_payments">{{ totals.total_payments|floatformat:2 }}</td>
+          </tr>
+
+          <!-- Net Profit -->
+          <tr class="border-t font-bold bg-gray-100">
+            <td class="py-2 px-4">Net Profit</td>
+            <td class="py-2 px-4 text-right" id="net_profit">{{ totals.net_profit|floatformat:2 }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded mt-4">Save Edits</button>
+</form>
+
+<div class="mt-6">
+  <canvas id="netProfitChart" class="w-full h-64"></canvas>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    function updateTotals(event) {
+      const target = event.target;
+      const group = target.dataset.group;
+      const cat = target.dataset.cat;
+      let groupTotal = 0;
+
+      document.querySelectorAll(`input[data-group="${group}"]`).forEach(input => {
+        groupTotal += parseFloat(input.value) || 0;
+      });
+
+      document.getElementById(`total_${group}`).innerText = groupTotal.toFixed(2);
+
+      const totals = {
+        revenue: parseFloat(document.getElementById('total_revenue').innerText) || 0,
+        cogs: parseFloat(document.getElementById('total_cogs').innerText) || 0,
+        sga: parseFloat(document.getElementById('total_sga').innerText) || 0,
+        other: parseFloat(document.getElementById('total_other').innerText) || 0,
+        taxes: parseFloat(document.getElementById('total_taxes').innerText) || 0
+      };
+
+      const totalPayments = totals.cogs + totals.sga + totals.other + totals.taxes;
+      document.getElementById('total_payments').innerText = totalPayments.toFixed(2);
+
+      const netProfit = totals.revenue - totalPayments;
+      document.getElementById('net_profit').innerText = netProfit.toFixed(2);
+    }
+
+    document.querySelectorAll('.input-amount').forEach(input => {
+      input.addEventListener('input', updateTotals);
+    });
+
+    try {
+      const chartData = JSON.parse('{{ chart_data_json|safe }}');
+      const ctx = document.getElementById('netProfitChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: chartData.labels,
+          datasets: [{
+            label: 'Net Profit',
+            data: chartData.data,
+            borderColor: '#047857',
+            backgroundColor: 'rgba(4, 120, 87, 0.1)',
+            tension: 0.2,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    } catch (e) {
+      console.error('Error parsing chart data:', e);
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

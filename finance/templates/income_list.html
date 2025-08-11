@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 text-center">Manage Incomes</h1>
+
+<div class="flex flex-wrap gap-3 mb-4">
+  <a href="{% url 'finance:income_create' %}" class="bg-green-700 text-white px-4 py-2 rounded">+ Add Income</a>
+  <a href="{% url 'finance:income_categories' %}" class="bg-indigo-600 text-white px-4 py-2 rounded">Manage Income Categories</a>
+  <a href="{% url 'finance:finance_dashboard' %}" class="bg-blue-600 text-white px-4 py-2 rounded">← Back to Finance Dashboard</a>
+</div>
+
+<div class="overflow-x-auto">
+  <table class="min-w-full bg-white rounded-xl shadow text-sm">
+    <thead class="bg-green-700 text-white">
+      <tr>
+        <th class="py-2 px-3">Date</th>
+        <th class="py-2 px-3">Client</th>
+        <th class="py-2 px-3">Category</th>
+        <th class="py-2 px-3">Amount</th>
+        <th class="py-2 px-3">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i in incomes %}
+      <tr class="text-center border-t">
+        <td class="py-2 px-3">{{ i.date }}</td>
+        <td class="py-2 px-3">{{ i.client }}</td>
+        <td class="py-2 px-3">{{ i.category.name }}</td>
+        <td class="py-2 px-3">{{ i.amount }}</td>
+        <td class="py-2 px-3 flex justify-center gap-2">
+          <a href="{% url 'finance:income_update' i.pk %}" class="text-blue-600 hover:underline">Edit</a>
+          <form method="post" action="{% url 'finance:income_delete' i.pk %}" onsubmit="return confirm('Delete this income?');">
+            {% csrf_token %}
+            <button type="submit" class="text-red-600 hover:underline">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5" class="text-gray-500 py-3">No income records yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

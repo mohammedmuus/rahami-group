@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Buyers Report</h1>
+
+
+
+      <div>
+    <label class="block text-sm font-medium">Start Date</label>
+    <input type="date" name="start_date" value="{{ start_date }}" class="border rounded px-2 py-1">
+  </div>
+  <div>
+    <label class="block text-sm font-medium">End Date</label>
+    <input type="date" name="end_date" value="{{ end_date }}" class="border rounded px-2 py-1">
+  </div>
+    <div>
+      <form method="get" class="mb-4 flex flex-wrap gap-4 items-end">
+       <label class="block text-sm font-medium">Tier Type</label>
+    <select name="tier" class="border rounded px-2 py-1">
+      <option value="all" {% if tier == "all" %}selected{% endif %}>All Tiers</option>
+      <option value="gold" {% if tier == "gold" %}selected{% endif %}>Gold</option>
+      <option value="silver" {% if tier == "silver" %}selected{% endif %}>Silver</option>
+      <option value="bronze" {% if tier == "bronze" %}selected{% endif %}>Bronze</option>
+    </select>
+
+    <select name="status" class="border rounded px-2 py-1">
+      <option value="all" {% if status == "all" %}selected{% endif %}>All Status</option>
+      <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+      <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
+
+    </select>
+        <button type="submit" class="bg-green-700 text-white px-4 py-2 rounded">Filter</button>
+  <a href="{% url 'reports:export_buyers_excel' %}?start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="bg-blue-700 text-white px-4 py-2 rounded">Excel</a>
+  <a href="{% url 'reports:export_buyers_pdf' %}?start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="bg-red-700 text-white px-4 py-2 rounded" target="_blank">PDF</a>
+  <a href="{% url 'reports:report_dashboard' %}" class="bg-green-700 text-white px-4 py-2 rounded">Back to Dashboard</a>
+
+
+
+      </form></div>
+{% if page_obj %}
+  <div class="w-full overflow-x-auto">
+    <div class="overflow-y-auto max-h-72 md:max-h-[30rem]">
+    <table class="min-w-full bg-white rounded shadow mt-4">
+      <thead class="bg-green-800 text-white">
+        <tr>
+          <th class="py-2 px-4">Company</th>
+          <th class="py-2 px-4">Code</th>
+          <th class="py-2 px-4">Contact</th>
+          <th class="py-2 px-4">Phone</th>
+          <th class="py-2 px-4">Country</th>
+          <th class="py-2 px-4">Status</th>
+          <th class="py-2 px-4">Tier</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for buyer in page_obj %}
+        <tr class="text-center border-t">
+          <td class="py-2 px-4">{{ buyer.companyName }}</td>
+          <td class="py-2 px-4">{{ buyer.buyerCode }}</td>
+          <td class="py-2 px-4">{{ buyer.contactPerson }}</td>
+          <td class="py-2 px-4">{{ buyer.phone }}</td>
+          <td class="py-2 px-4">{{ buyer.country }}</td>
+          <td class="py-2 px-4">{{ buyer.get_status_display }}</td>
+          <td class="py-2 px-4">{{ buyer.get_tier_display }}</td>
+        </tr>
+
+        {% endfor %}
+      </tbody>
+    </table>
+
+       <div class="mt-4 flex justify-center space-x-1">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">&laquo;</a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="px-3 py-1 bg-green-600 text-white rounded">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?page={{ num }}&start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&start_date={{ start_date }}&end_date={{ end_date }}&type={{ report_type }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">&raquo;</a>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+{% else %}
+<p class="text-gray-500 mt-4">No entries found for selected filters.</p>
+{% endif %}
+{% endblock %}

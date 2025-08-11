@@ -1,0 +1,51 @@
+<!-- warehouse/templates/warehouse/traceability_detail.html -->
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="max-w-3xl mx-auto p-6 bg-white shadow rounded">
+  <img src="{% static 'images/pdf.png' %}" alt="Logo" class="h-12" />
+  <h2 class="text-2xl font-bold mb-4">Traceability Information</h2>
+
+  <table class="w-full table-auto border border-gray-300 mb-6">
+    <tbody>
+      <tr><th class="text-left border p-2">Purchase ID</th><td class="border p-2">{{ trace.purchase.purchase_id }}</td></tr>
+<!--      <tr><th class="text-left border p-2">Buyer</th><td class="border p-2">{{ trace.purchase.buyer.name }}</td></tr>-->
+      <tr><th class="text-left border p-2">Warehouse</th><td class="border p-2">{{ trace.warehouse_receipt.warehouse.name }}</td></tr>
+      <tr><th class="text-left border p-2">AMCO</th><td class="border p-2">{{ trace.warehouse_receipt.amco.name }}</td></tr>
+      <tr><th class="text-left border p-2">Volume (kg)</th><td class="border p-2">{{ trace.purchase.quantity_kg }}</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="text-xl font-semibold mb-2">Farmers</h3>
+  <table class="w-full table-auto border border-gray-300">
+    <thead>
+      <tr class="bg-gray-100">
+        <th class="text-left border p-2">Name</th>
+        <th class="text-left border p-2">Location</th>
+        <th class="text-left border p-2">Description</th>
+      </tr>
+    </thead>
+<tbody>
+  {% if trace.farmer %}
+  <tr>
+    <td class="border p-2 font-semibold text-lg">{{ trace.farmer.firstName }} {{ trace.farmer.lastName }}</td>
+    <td class="border p-2">{{ trace.farmer.gpsLocation }}</td>
+    <td class="border p-2 leading-6">
+      <p><strong>Gender:</strong> {{ trace.farmer.gender }}</p>
+      <p><strong>Phone:</strong> {{ trace.farmer.phoneNumber }}</p>
+      <p><strong>National ID:</strong> {{ trace.farmer.nationalId }}</p>
+      <p><strong>Farmer Group:</strong> {{ trace.farmer.farmerGroup|default:"-" }}</p>
+      <p><strong>Land Size:</strong> {{ trace.farmer.landSize }} acres</p>
+      <p><strong>Crop Type:</strong> {{ trace.farmer.cropType }}</p>
+      <p><strong>Registered:</strong> {{ trace.farmer.registrationDate }}</p>
+    </td>
+  </tr>
+  {% else %}
+  <tr>
+    <td colspan="3" class="text-center text-gray-400 italic p-4">No farmer info available</td>
+  </tr>
+  {% endif %}
+</tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">All Buyers</h1>
+<a href="{% url 'buyers:buyer_create' %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-4 inline-block">+ Add Buyer</a>
+
+<div class="overflow-x-auto">
+  <div class="overflow-y-auto custom-scroll" style="max-height: 40rem;">
+    <table class="w-full table-auto bg-white shadow rounded">
+      <thead class="bg-green-800 text-white text-sm">
+        <tr>
+          <th class="px-3 py-2 text-center">#</th>
+          <th class="px-3 py-2 text-center">Company</th>
+          <th class="px-3 py-2 text-center">Code</th>
+          <th class="px-3 py-2 text-center">Contact</th>
+          <th class="px-3 py-2 text-center">Email</th>
+          <th class="px-3 py-2 text-center">Phone</th>
+          <th class="px-3 py-2 text-center">Country</th>
+          <th class="px-3 py-2 text-center">Status</th>
+          <th class="px-3 py-2 text-center">Tier</th>
+          <th class="px-3 py-2 text-center">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="text-sm">
+        {% for b in buyers %}
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">{{ forloop.counter }}</td>
+          <td class="px-3 py-2">{{ b.companyName }}</td>
+          <td class="px-3 py-2">{{ b.buyerCode }}</td>
+          <td class="px-3 py-2">{{ b.contactPerson }}</td>
+          <td class="px-3 py-2">{{ b.email }}</td>
+          <td class="px-3 py-2">{{ b.phone }}</td>
+          <td class="px-3 py-2">{{ b.country }}</td>
+          <td class="px-3 py-2">
+            <span class="px-2 py-1 rounded text-white text-xs
+              {% if b.status == 'active' %} bg-green-600
+              {% elif b.status == 'inactive' %} bg-gray-400
+              {% endif %}">
+              {{ b.status|capfirst }}
+            </span>
+          </td>
+          <td class="px-3 py-2">{{ b.tier }}</td>
+          <td class="px-3 py-2">
+            <div class="flex justify-center space-x-2">
+              <a href="{% url 'buyers:buyer_edit' b.pk %}" class="text-blue-600 hover:underline">Edit</a>
+              <form method="post" action="{% url 'buyers:buyer_delete' b.pk %}" onsubmit="return confirm('Are you sure you want to delete this buyer?');">
+                {% csrf_token %}
+                <button type="submit" class="text-red-600 hover:underline">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #047857 #f1f5f9;
+}
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background-color: #047857;
+  border-radius: 4px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background-color: #f1f5f9;
+}
+</style>
+{% endblock %}

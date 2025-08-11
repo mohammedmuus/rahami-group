@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 text-center">Manage AMCOs</h1>
+
+<div class="flex flex-col md:items-center gap-6">
+  <!-- AMCO Form -->
+  <form method="post" class="bg-white p-6 rounded-xl shadow max-w-xl w-full space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+          {{ field.label }}
+        </label>
+        {{ field }}
+        {% if field.errors %}
+          <p class="text-sm text-red-600">{{ field.errors.0 }}</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="bg-green-700 text-white px-4 py-2 rounded">Add AMCO</button>
+  </form>
+
+  <!-- AMCO List -->
+  {% if amcos %}
+  <div class="bg-white p-4 rounded shadow max-w-xl w-full text-sm overflow-y-auto max-h-60 custom-scroll mt-8">
+    {% for amco in amcos %}
+      <div class="border border-green-100 rounded px-3 py-2 mb-2 flex justify-between items-center">
+        <span>{{ amco.name }}</span>
+        <form method="post" action="{% url 'warehouse:amco_delete' amco.pk %}" onsubmit="return confirm('Delete this AMCO?');">
+          {% csrf_token %}
+          <button type="submit" class="text-red-600 hover:text-red-800">&#x2715;</button>
+        </form>
+      </div>
+    {% empty %}
+      <p class="text-gray-500">No AMCOs yet.</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+     <div class="flex flex-wrap gap-2 mb-4">
+    <a href="{% url 'warehouse:ware_house' %}" class="bg-blue-600 text-white px-3 py-1 rounded text-sm">← Back to Warehouse Dashboard</a>
+  </div>
+</div>
+
+{% endblock %}

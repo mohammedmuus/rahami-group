@@ -1,0 +1,500 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto p-4 sm:p-6 bg-gray-50 min-h-screen">
+  <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+    <!-- Header -->
+    <h1 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="text-green-600" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-4h6v4m-6 4h6m1 0a1 1 0 001-1v-6a1 1 0 00-1-1H8a1 1 0 00-1 1v6a1 1 0 001 1h1zM9 7h6M9 3h6m1 0a1 1 0 011 1v2a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1h1z"/>
+      </svg>
+      Cashew Invoice Generator
+    </h1>
+
+    <!-- Invoice Form -->
+    <form id="invoiceForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+      {% csrf_token %}
+      <div>
+        <label for="id_customer_name" class="block text-sm font-medium text-gray-700">Customer Name</label>
+        {{ form.customer_name }}
+      </div>
+      <div>
+        <label for="id_quantity_kg" class="block text-sm font-medium text-gray-700">Order Quantity (kg)</label>
+        {{ form.quantity_kg }}
+      </div>
+      <div>
+        <label for="id_product_type" class="block text-sm font-medium text-gray-700">Product Type</label>
+        {{ form.product_type }}
+      </div>
+      <div>
+        <label for="id_allocation" class="block text-sm font-medium text-gray-700">Select Allocation</label>
+        {{ form.allocation }}
+      </div>
+    </form>
+
+    <!-- Live Report -->
+    <div id="liveReport" class="mt-4"></div>
+
+    <!-- Save Button -->
+    <div class="mt-4 flex justify-end">
+      <button id="saveButton" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded shadow hidden">
+        Save Invoice
+      </button>
+    </div>
+  </div>
+
+  <!-- Saved Invoices List -->
+  <div class="bg-white rounded-lg shadow-lg p-6 mt-6 border border-green-200">
+    <h2 class="text-xl font-semibold text-green-800 mb-4">Saved Invoices</h2>
+    <div id="savedInvoices" class="space-y-2 max-h-48 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-green-500 scrollbar-track-green-100">
+      {% for invoice in past_invoices %}
+        <div class="flex items-center justify-between bg-green-50 p-3 rounded-md hover:bg-green-100 transition">
+          <span class="text-green-700 font-medium" data-invoice-id="{{ invoice.id }}">
+            {{ invoice.customer_name }} - {{ invoice.invoice_type }} ({{ invoice.created_at|date:"d M Y, H:i A" }})
+          </span>
+          <div class="flex space-x-2">
+            <a href="{% url 'finance:finance_full_report' invoice.id %}" class="text-green-600 hover:text-green-800">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2z"></path>
+              </svg>
+            </a>
+            <button class="text-red-600 hover:text-red-800 delete-invoice" data-invoice-id="{{ invoice.id }}">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      {% empty %}
+        <div class="text-gray-500 p-3">No invoices saved yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Popup (Fixed Container) -->
+  <div id="invoicePopup" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div id="invoiceDetails" class="bg-white p-6 rounded-lg shadow-lg max-h-[80vh] overflow-y-auto w-11/12 md:w-3/4 lg:w-1/2">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-green-800">Invoice Details</h2>
+        <button onclick="closePopup()" class="text-green-600 hover:text-green-800">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="invoiceContent" class="text-gray-800 space-y-4">
+        <!-- Dynamic content will be inserted here -->
+      </div>
+      <button onclick="closePopup()" class="mt-4 bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded shadow">Close</button>
+    </div>
+  </div>
+
+
+</div>
+
+
+<script>
+
+  document.addEventListener('DOMContentLoaded', function () {
+  const reportDiv = document.getElementById('liveReport');
+  const invoiceContent = document.getElementById('invoiceContent');
+  const allocationSelect = document.getElementById('id_allocation');
+  const quantityInput = document.getElementById('id_quantity_kg');
+  const customerInput = document.getElementById('id_customer_name');
+  const saveButton = document.getElementById('saveButton');
+  const savedInvoices = document.getElementById('savedInvoices');
+  const gradeError = document.getElementById('grade-error');
+  const generateBtn = document.getElementById('generate-report');
+
+  const defaultGrades = {
+    grade_w180: 24.41,
+    grade_w240: 37.01,
+    grade_w320: 35.81,
+    grade_wb: 0.58,
+    grade_lwp: 1.21,
+    grade_lwp2: 0.78,
+    grade_lwp3: 0.20
+  };
+
+  const defaultPrices = {
+    price_initialWaste: 100,
+    price_moisture: 50,
+    price_husks: 50,
+    price_pieces: 4.0,
+    price_dots: 2.5,
+    price_w180: 7.5,
+    price_w240: 7.5,
+    price_w320: 7.5,
+    price_wb: 0,
+    price_lwp: 0,
+    price_lwp2: 0,
+    price_lwp3: 0
+  };
+
+  bindInvoiceActions();
+
+  function debounce(func, delay) {
+    let timeout;
+    return function() {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => func.apply(this, arguments), delay);
+    };
+  }
+
+  function getGradeValues() {
+    const grades = { ...defaultGrades };
+    document.querySelectorAll('.grade-input').forEach(input => {
+      const val = parseFloat(input.value);
+      grades[input.name] = isNaN(val) ? defaultGrades[input.name] : val;
+    });
+    return grades;
+  }
+
+  function getPriceValues() {
+    const prices = { ...defaultPrices };
+    document.querySelectorAll('input[name^="price_"]').forEach(input => {
+      const val = parseFloat(input.value);
+      prices[input.name] = isNaN(val) ? defaultPrices[input.name] || 0 : val;
+    });
+    return prices;
+  }
+
+  function validateGrades(showError = true) {
+    const grades = getGradeValues();
+    const total = Object.values(grades).reduce((a, b) => a + b, 0);
+    if (Math.abs(total - 100) > 0.01) {
+      if (showError && gradeError) {
+        gradeError.classList.remove('hidden');
+        gradeError.textContent = `Grade percentages must sum to 100%. Current total: ${total.toFixed(2)}%`;
+      }
+      return { valid: false, grades };
+    }
+    if (gradeError) gradeError.classList.add('hidden');
+    return { valid: true, grades };
+  }
+
+  function recalcGrandTotal() {
+    let total = 0;
+    document.querySelectorAll('td.total').forEach(td => {
+      total += parseFloat(td.textContent.replace(/,/g, '')) || 0;
+    });
+    const grand = document.getElementById('grand-total-cell');
+    if (grand) grand.textContent = total.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  }
+
+  function bindToggles() {
+    const toggleGrades = document.getElementById('toggle-grades');
+    const gradesForm = document.getElementById('grades-form');
+    if (toggleGrades && gradesForm) {
+      toggleGrades.addEventListener('click', function() {
+        gradesForm.classList.toggle('hidden');
+        toggleGrades.textContent = gradesForm.classList.contains('hidden') ? 'Edit Distribution' : 'Hide Distribution';
+      });
+    }
+
+    const toggleCosts = document.getElementById('toggle-costs');
+    const costForm = document.getElementById('costs-form');
+    if (toggleCosts && costForm) {
+      toggleCosts.addEventListener('click', function() {
+        costForm.classList.toggle('hidden');
+        toggleCosts.textContent = costForm.classList.contains('hidden') ? 'Edit Rates' : 'Hide Rates';
+      });
+    }
+  }
+
+  function bindCostInputs() {
+    document.querySelectorAll('.cost-input, .cost-other-value, .cost-other-type').forEach(input => {
+      input.addEventListener('input', debounce(() => {
+        const rowKey = input.name.replace('cost_', '').replace('price_', '');
+        const row = document.querySelector(`tr[data-cost="${rowKey}"]`);
+        if (row) {
+          const rate = parseFloat(input.value) || 0;
+          const applied = parseFloat(row.querySelector('.applied').textContent) || 0;
+          const total = rate * applied;
+          row.querySelector('.rate').textContent = rate.toLocaleString(undefined, { maximumFractionDigits: 0 });
+          row.querySelector('.total').textContent = total.toLocaleString(undefined, { maximumFractionDigits: 0 });
+        }
+        recalcGrandTotal();
+        updateReport(getGradeValues(), getPriceValues());
+      }, 100));
+    });
+  }
+
+  function bindGradeInputs() {
+    document.querySelectorAll('.grade-input').forEach(input => {
+      input.addEventListener('input', debounce(() => {
+        const result = validateGrades(true);
+        if (result.valid) updateReport(result.grades, getPriceValues());
+      }, 100));
+    });
+  }
+
+  function bindInvoiceActions() {
+    document.querySelectorAll('[data-invoice-id]').forEach(item => {
+      item.addEventListener('click', function() {
+        const invoiceId = this.getAttribute('data-invoice-id');
+        fetch(`/finance/invoice-generator-ajax/?invoice_id=${invoiceId}`, {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+          .then(r => {
+            if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+            return r.json();
+          })
+          .then(data => {
+            if (data.success && data.popup_html) {
+              invoiceContent.innerHTML = data.popup_html;
+              document.getElementById('invoicePopup').classList.remove('hidden');
+            } else {
+              alert(data.error || 'Failed to load invoice details.');
+            }
+          })
+          .catch(err => {
+            console.error('Error loading invoice:', err);
+            alert('Error loading invoice: ' + err.message);
+          });
+      });
+    });
+
+    document.querySelectorAll('.delete-invoice').forEach(button => {
+  button.addEventListener('click', function() {
+    const invoiceId = this.getAttribute('data-invoice-id');
+    if (confirm('Are you sure you want to delete this invoice?')) {
+      const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+      fetch('{% url "finance:invoice_delete_ajax" %}', {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRFToken': csrfToken
+        },
+        body: `invoice_id=${invoiceId}`
+      })
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+          return r.json();
+        })
+        .then(data => {
+          if (data.success) {
+            // Update the entire savedInvoices list with the new HTML
+            if (data.list_html) {
+              savedInvoices.innerHTML = data.list_html;
+              console.log(`Updated savedInvoices with new list for deleted ID: ${invoiceId}`);
+            } else {
+              console.warn('No list_html in response');
+            }
+            bindInvoiceActions(); // Re-bind events after updating the list
+          } else {
+            alert(data.error || 'Failed to delete invoice.');
+          }
+        })
+        .catch(err => {
+          console.error('Delete error:', err);
+          alert('Delete failed: ' + err.message);
+        });
+    }
+  });
+});
+  }
+
+  function updateReport(grades, prices = defaultPrices) {
+    const quantity = parseFloat(quantityInput.value || 0);
+    if (!quantity || quantity <= 0) {
+      reportDiv.innerHTML = '<p class="text-red-600 font-semibold">Please enter a valid quantity.</p>';
+      return;
+    }
+
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+    const allocationId = allocationSelect.value;
+    const productType = document.getElementById('id_product_type')?.value || 'cashew';
+    const costInputs = document.querySelectorAll('.cost-input, .cost-other-value, .cost-other-type');
+
+    const data = new URLSearchParams({
+      quantity_kg: quantity,
+      allocation_id: allocationId,
+      customer_name: customerInput.value || '',
+      product_type: productType,
+      csrfmiddlewaretoken: csrfToken,
+      exchange_rate: document.querySelector('input[name="exchange_rate"]')?.value || 2300
+    });
+
+    Object.entries(grades).forEach(([key, value]) => data.append(key, value));
+    Object.entries(prices).forEach(([key, value]) => data.append(key, value));
+    costInputs.forEach(input => {
+      if (input.name && input.name !== 'exchange_rate') data.append(input.name, input.value || '');
+    });
+
+    fetch('{% url "finance:invoice_generator_ajax" %}', {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: data,
+      credentials: 'same-origin'
+    })
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+        return r.json();
+      })
+      .then(data => {
+        if (data.success && data.report_html) {
+          reportDiv.innerHTML = data.report_html;
+          saveButton.classList.remove('hidden');
+
+
+          var generateBtn = document.getElementById('generate-report');
+              if (generateBtn) {
+                  generateBtn.addEventListener('click', function() {
+                      window.location.href = '{% url "finance:finance_full_report" 0 %}'.replace('0', data.report.order_id);
+                  });
+              }
+
+          bindToggles();
+          bindGradeInputs();
+          bindCostInputs();
+          bindInvoiceActions();
+          recalcGrandTotal();
+
+          const gradesData = data.report.grade_percentages || {};
+          const qtyData = data.report.grade_quantities || {};
+          Object.keys(gradesData).forEach(key => {
+            const percentEl = document.getElementById(`grade-${key}`);
+            const qtyEl = document.getElementById(`qty-${key}`);
+            const inputEl = document.querySelector(`input[name="grade_${key}"]`);
+            if (percentEl) percentEl.textContent = `${key.toUpperCase()}: ${gradesData[key].toFixed(2)}%`;
+            if (qtyEl) qtyEl.textContent = `${(qtyData[key] || 0).toFixed(2)} kg`;
+            if (inputEl) inputEl.value = gradesData[key].toFixed(2);
+          });
+          const totalPercent = Object.values(gradesData).reduce((a, b) => a + b, 0);
+          const totalEl = document.getElementById('grade-total');
+          if (totalEl) totalEl.textContent = `Total: ${totalPercent.toFixed(2)}%`;
+
+          const appliedWeights = data.report.applied_kg || {};
+          const rates = data.report.order_costs || {};
+          document.querySelectorAll('tr[data-cost]').forEach(row => {
+            const key = row.getAttribute('data-cost');
+            const appliedEl = row.querySelector('.applied');
+            const rateEl = row.querySelector('.rate');
+            if (appliedEl && appliedWeights[key]) {
+              appliedEl.textContent = appliedWeights[key].toFixed(2);
+            }
+            if (rateEl && rates[key]) {
+              rateEl.textContent = rates[key].toLocaleString(undefined, { maximumFractionDigits: 0 });
+            }
+          });
+
+          const wasteData = data.report.waste_breakdown || {};
+          document.querySelectorAll('tr[data-waste]').forEach(row => {
+            const key = row.getAttribute('data-waste');
+            const weightEl = row.querySelector('td:nth-child(2)');
+            const valueEl = row.querySelector('td:nth-child(3)');
+            if (weightEl && wasteData[key]) {
+              weightEl.textContent = `${(wasteData[key].weight_kg || 0).toFixed(2)} kg`;
+            }
+            if (valueEl && wasteData[key]) {
+              valueEl.textContent = (wasteData[key].value_tzs || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+            }
+          });
+        } else {
+          reportDiv.innerHTML = '<p class="text-red-600 font-semibold">' + (data.error || 'Could not generate report.') + '</p>';
+        }
+      })
+      .catch(err => {
+        console.error('Fetch error:', err);
+        reportDiv.innerHTML = '<p class="text-red-600 font-semibold">Error fetching report: ' + err.message + '</p>';
+      });
+  }
+
+    if (saveButton) {
+  saveButton.addEventListener('click', function (event) {
+    event.preventDefault();
+    const { valid } = validateGrades(true);
+    if (!valid) {
+      alert('Please correct grade percentages before saving.');
+      return;
+    }
+
+    const formData = new FormData(document.getElementById('invoiceForm'));
+    formData.append('save', '');
+
+    // NEW: Add ALL grade, price, cost, and exchange_rate fields from the live form
+    document.querySelectorAll('.grade-input, [name^="price_"], .cost-input, [name="exchange_rate"]').forEach(input => {
+        if (input.name && input.value !== undefined) {
+            formData.set(input.name, input.value);
+        }
+    });
+
+    fetch('{% url "finance:invoice_generator" %}', {
+      method: 'POST',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value
+      },
+      body: formData,
+      credentials: 'same-origin'
+    })
+    .then(r => {
+        if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`);
+        return r.text();
+    })
+    .then(html => {
+        document.getElementById('invoicePopup').classList.remove('hidden');
+        document.getElementById('invoiceContent').innerHTML = html;
+        bindInvoiceActions();
+        alert('Invoice saved successfully!');
+        window.location.href = '{% url "finance:invoice_generator" %}';
+    })
+    .catch(err => {
+        console.error('Save error:', err);
+        alert('Save failed: ' + err.message);
+    });
+});
+}
+bindInvoiceActions();
+
+  ['id_quantity_kg', 'id_customer_name', 'id_allocation'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', debounce(() => updateReport(getGradeValues(), getPriceValues()), 100));
+      el.addEventListener('change', debounce(() => updateReport(getGradeValues(), getPriceValues()), 100));
+    }
+  });
+
+  if (allocationSelect) {
+    allocationSelect.addEventListener('change', function() {
+      const allocationId = this.value;
+      if (!allocationId) return;
+      fetch(`/finance/get_allocation/${allocationId}/`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            customerInput.value = data.customer_name || '';
+            quantityInput.value = parseFloat(data.weightReturned || 0) || '';
+            fetch(`/processor_allocation/ajax/recalculate-metrics/?order_id=${data.order_id}&returned=${data.weightReturned}&allocated=${data.weightReturned}`)
+              .then(r => r.json())
+              .then(metrics => {
+                if (metrics.success) {
+                  const grades = metrics.data.grades_percent || defaultGrades;
+                  document.querySelectorAll('.grade-input').forEach(input => {
+                    const gradeKey = input.name.replace('grade_', '');
+                    input.value = grades[gradeKey] || defaultGrades[gradeKey];
+                  });
+                  updateReport(getGradeValues(), getPriceValues());
+                }
+              })
+              .catch(err => console.error('Metrics fetch error:', err));
+          }
+        })
+        .catch(err => console.error('Allocation fetch error:', err));
+    });
+  }
+
+  // Initial update
+  updateReport(getGradeValues(), getPriceValues());
+});
+
+function closePopup() {
+  document.getElementById('invoicePopup').classList.add('hidden');
+}
+
+</script>
+{% endblock %}

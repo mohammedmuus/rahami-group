@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">All Farmers</h1>
+<a href="{% url 'farmers:farmer_create' %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-4 inline-block">+ Register Farmer</a>
+
+<div class="overflow-x-auto">
+  <table class="w-full table-auto bg-white shadow rounded">
+    <thead class="bg-green-800 text-white text-sm">
+      <tr>
+        <th class="px-3 py-2 text-center">#</th>
+        <th class="px-3 py-2 text-center">Name</th>
+        <th class="px-3 py-2 text-center">Gender</th>
+        <th class="px-3 py-2 text-center">Phone</th>
+        <th class="px-3 py-2 text-center">National ID</th>
+        <th class="px-3 py-2 text-center">GPS</th>
+        <th class="px-3 py-2 text-center">Group</th>
+        <th class="px-3 py-2 text-center">Land Size</th>
+        <th class="px-3 py-2 text-center">Crop</th>
+        <th class="px-3 py-2 text-center">Registered</th>
+        <th class="px-3 py-2 text-center">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="text-sm">
+      {% for f in farmers %}
+      <tr class="border-t text-center">
+        <td class="px-3 py-2">{{ forloop.counter }}</td>
+        <td class="px-3 py-2">{{ f.firstName }} {{ f.lastName }}</td>
+        <td class="px-3 py-2">{{ f.gender }}</td>
+        <td class="px-3 py-2">{{ f.phoneNumber }}</td>
+        <td class="px-3 py-2">{{ f.nationalId }}</td>
+        <td class="px-3 py-2">{{ f.gpsLocation }}</td>
+        <td class="px-3 py-2">{{ f.farmerGroup }}</td>
+        <td class="px-3 py-2">{{ f.landSize }}</td>
+        <td class="px-3 py-2">{{ f.cropType }}</td>
+        <td class="px-3 py-2">{{ f.registrationDate }}</td>
+        <td class="px-3 py-2">
+          <div class="flex justify-center space-x-2">
+            <a href="{% url 'farmers:farmer_edit' f.pk %}" class="text-blue-600 hover:underline">Edit</a>
+            <form method="post" action="{% url 'farmers:farmer_delete' f.pk %}" onsubmit="return confirm('Delete this farmer?');">
+              {% csrf_token %}
+              <button type="submit" class="text-red-600 hover:underline">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

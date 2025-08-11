@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block content %}
+<div id="print-section">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 bg-white shadow rounded-md text-gray-800">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+      <div>
+        <img src="{% static 'images/pdf.png' %}" alt="Logo" class="h-12">
+      </div>
+      <div class="text-left sm:text-right">
+        <h1 class="text-xl sm:text-2xl font-bold text-green-800">CASHEW PROCESSING ORDER REPORT</h1>
+        <p class="text-sm text-gray-600">Rahami Agri Chain Ltd.</p>
+        <p class="text-xs">Generated on: {{ report.generated_at }}</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-6">
+      <div>
+        <h2 class="font-semibold text-gray-700">Client Information</h2>
+        <p><strong>Customer:</strong> {{ report.order.customer_name|default:"N/A" }}</p>
+        <p><strong>Order Date:</strong> {{ report.order_date }}</p>
+        <p><strong>Order Type:</strong> {{ report.order.product_type }}</p>
+        <p><strong>Order Quantity:</strong> {{ report.order.quantity_kg|floatformat:2 }} kg</p>
+      </div>
+      <div>
+        <h2 class="font-semibold text-gray-700">Processing Summary</h2>
+        <p><strong>RCN Required:</strong> {{ report.rcn_required|floatformat:2 }} kg</p>
+        <p><strong>Processing Yield:</strong> {{ report.yield_percentage|floatformat:2 }}%</p>
+        <p><strong>Total Processing Cost:</strong> {{ report.cost|floatformat:0|intcomma }} TZS</p>
+        <p><strong>Expected Revenue:</strong> {{ report.revenue|floatformat:0|intcomma }} TZS</p>
+      </div>
+    </div>
+
+    <h2 class="text-lg font-semibold text-green-800 border-b pb-1 mb-2">Product Output Breakdown</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm table-auto border border-gray-200 mb-6">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="border px-3 py-2 text-left">Product Grade</th>
+            <th class="border px-3 py-2 text-left">Distribution (%)</th>
+            <th class="border px-3 py-2 text-left">Quantity (kg)</th>
+            <th class="border px-3 py-2 text-left">Unit Price (USD)</th>
+            <th class="border px-3 py-2 text-left">Value (TZS)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in report.breakdown %}
+          <tr>
+            <td class="border px-3 py-2">{{ item.grade }}</td>
+            <td class="border px-3 py-2">{{ item.pct|floatformat:1 }}%</td>
+            <td class="border px-3 py-2">{{ item.qty|floatformat:2 }}</td>
+            <td class="border px-3 py-2">${{ item.usd|floatformat:2 }}</td>
+            <td class="border px-3 py-2">{{ item.value|floatformat:0|intcomma }}</td>
+          </tr>
+          {% endfor %}
+          <tr class="font-semibold bg-gray-50">
+            <td colspan="4" class="border px-3 py-2 text-right">TOTAL REVENUE</td>
+            <td class="border px-3 py-2">{{ report.revenue|floatformat:0|intcomma }} TZS</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-lg font-semibold text-green-800 border-b pb-1 mb-2">Waste Products Summary</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm table-auto border border-gray-200 mb-6">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="border px-3 py-2 text-left">Waste Type</th>
+            <th class="border px-3 py-2 text-left">Quantity (kg)</th>
+            <th class="border px-3 py-2 text-left">Value (TZS)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for label, value in report.waste_breakdown.items %}
+          <tr>
+            <td class="border px-3 py-2">{{ label|title }}</td>
+            <td class="border px-3 py-2">{{ value.weight_kg|floatformat:2 }}</td>
+            <td class="border px-3 py-2">{{ value.valutzs|floatformat:0|intcomma }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-lg font-semibold text-green-800 border-b pb-1 mb-2">Financial Summary</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+      <div class="bg-blue-100 text-blue-800 px-4 py-2 rounded shadow">
+        <p class="font-semibold">Total Revenue</p>
+        <p class="text-lg font-bold">TZS {{ report.revenue|floatformat:0|intcomma }}</p>
+      </div>
+      <div class="bg-red-100 text-red-800 px-4 py-2 rounded shadow">
+        <p class="font-semibold">Total Costs</p>
+        <p class="text-lg font-bold">TZS {{ report.cost|floatformat:0|intcomma }}</p>
+      </div>
+      <div class="bg-green-100 text-green-800 px-4 py-2 rounded shadow">
+        <p class="font-semibold">Net Profit</p>
+        <p class="text-lg font-bold">TZS {{ report.net_profit|floatformat:0|intcomma }}</p>
+        <p class="text-xs">Margin: {{ report.margin|floatformat:2 }}%</p>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4 mt-8">
+      <button onclick="printReport()" class="bg-gray-800 text-white px-4 py-2 rounded hover:bg-gray-700 w-full sm:w-auto">Print Report</button>
+      <a href="/rcn/calculator/" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-500 w-full sm:w-auto text-center">Back to Calculator</a>
+    </div>
+  </div>
+</div>
+
+<style>
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #print-section, #print-section * {
+      visibility: visible;
+    }
+    #print-section {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  function printReport() {
+    const printContents = document.getElementById("print-section").innerHTML;
+    const originalContents = document.body.innerHTML;
+    document.body.innerHTML = printContents;
+    window.print();
+    document.body.innerHTML = originalContents;
+    window.location.reload(); // Optional: reload page after print
+  }
+</script>
+{% endblock %}

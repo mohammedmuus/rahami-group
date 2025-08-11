@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">All Orders</h1>
+<a href="{% url 'sales_logistics:order_create' %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-4 inline-block">+ Create Order</a>
+<a href="{% url 'sales_logistics:sales' %}" class="bg-blue-600 text-white px-3 py-1 rounded text-sm">← Back to Sales Dashboard</a>
+<div class="overflow-x-auto">
+  <div class="overflow-y-auto custom-scroll" style="max-height: 40rem;">
+    <table class="w-full table-auto bg-white shadow rounded">
+      <thead class="bg-green-800 text-white text-sm">
+        <tr>
+          <th class="px-3 py-2 text-center">#</th>
+          <th class="px-3 py-2 text-center">Order No.</th>
+          <th class="px-3 py-2 text-center">Buyer</th>
+          <th class="px-3 py-2 text-center">Qty (KG)</th>
+          <th class="px-3 py-2 text-center">Unit Price (USD)</th>
+          <th class="px-3 py-2 text-center">Date</th>
+          <th class="px-3 py-2 text-center">Amount</th>
+          <th class="px-3 py-2 text-center">Currency</th>
+          <th class="px-3 py-2 text-center">Status</th>
+          <th class="px-3 py-2 text-center">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="text-sm">
+        {% for order in orders %}
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">{{ forloop.counter }}</td>
+          <td class="px-3 py-2">{{ order.orderNumber }}</td>
+          <td class="px-3 py-2">{{ order.buyer.name }}</td>
+          <td class="px-3 py-2">{{ order.quantity_kg }}</td>
+          <td class="px-3 py-2">{{ order.unit_price_usd }}</td>
+          <td class="px-3 py-2">{{ order.orderDate }}</td>
+
+          <td class="px-3 py-2">{{ order.totalAmount }}</td>
+          <td class="px-3 py-2">{{ order.currency }}</td>
+          <td class="px-3 py-2">{{ order.status|capfirst }}</td>
+          <td class="px-3 py-2">
+            <div class="flex justify-center space-x-2">
+              <a href="{% url 'sales_logistics:order_edit' order.pk %}" class="text-blue-600 hover:underline">Edit</a>
+              <form method="post" action="{% url 'sales_logistics:order_delete' order.pk %}" onsubmit="return confirm('Delete this order?');">
+                {% csrf_token %}
+                <button type="submit" class="text-red-600 hover:underline">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Traceability Records</h1>
+
+<div class="mb-4 space-x-2">
+  <a href="{% url 'warehouse:traceability_create' %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm">+ Add Trace</a>
+  <a href="{% url 'warehouse:ware_house' %}" class="bg-blue-600 text-white px-3 py-1 rounded text-sm">← Back to Warehouse Dashboard</a>
+</div>
+
+<!-- Responsive scroll container -->
+<div class="w-full overflow-x-auto">
+  <div class="overflow-y-auto max-h-72 md:max-h-[30rem] min-w-[600px] md:min-w-0">
+
+   <table class="min-w-full table-fixed bg-white shadow rounded text-xs md:text-sm">
+  <thead class="bg-green-800 text-white">
+    <tr>
+      <th class="px-2 py-2 text-left w-1/4">Farmer</th>
+      <th class="px-2 py-2 text-center w-1/4">QR Code</th>
+      <th class="px-2 py-2 text-left w-1/4">QR Link</th>
+      <th class="px-2 py-2 text-left w-1/4">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for trace in traceabilities %}
+    <tr class="border-t align-top">
+      <td class="px-2 py-2 whitespace-nowrap">
+        {{ trace.farmer.firstName }} {{ trace.farmer.lastName }}
+      </td>
+      <td class="px-2 py-2 text-center">
+        {% if trace.qr_code_image %}
+          <img src="{{ trace.qr_code_image.url }}" alt="QR Code" class="h-16 mx-auto mb-1">
+        {% else %}
+          <span class="text-gray-400 italic">N/A</span>
+        {% endif %}
+        <div>
+          <a href="{% url 'warehouse:print_qr_code' trace.trace_id %}" target="_blank" class="bg-green-600 text-white px-2 py-1 rounded text-xs inline-block">🖨 Print QR</a>
+        </div>
+      </td>
+      <td class="px-2 py-2">
+        <a href="{% url 'warehouse:traceability_detail' trace.trace_id %}" class="text-blue-600 hover:underline text-xs" target="_blank">Open QR detail</a>
+      </td>
+      <td class="px-2 py-2 space-x-1">
+        <a href="{% url 'warehouse:traceability_update' trace.trace_id %}" class="bg-yellow-500 text-white px-2 py-1 rounded text-xs inline-block">✏ Edit</a>
+        <a href="{% url 'warehouse:traceability_delete' trace.trace_id %}" class="bg-red-600 text-white px-2 py-1 rounded text-xs inline-block" onclick="return confirm('Are you sure you want to delete this trace?');">🗑 Delete</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Consignment Detail: {{ consignment }}</h1>
+<a href="{% url 'warehouse:consignment_list' %}" class="bg-blue-600 text-white px-3 py-1 rounded text-sm mb-4 inline-block">← Back to Consignments</a>
+
+{% if consignment.status == 'open' %}
+<a href="{% url 'warehouse:consignment_close' consignment.pk %}" class="bg-red-600 text-white px-3 py-1 rounded text-sm mb-4 inline-block">Close Consignment</a>
+{% endif %}
+
+<div class="mb-6">
+  <h2 class="text-xl font-bold mb-2">Cutting Entries (Semi Processing)</h2>
+  <a href="{% url 'warehouse:semi_entry_create' consignment.pk %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-2 inline-block">+ Add Cutting Entry</a>
+  <div class="overflow-y-auto max-h-64">
+    <table class="w-full table-auto bg-white shadow rounded text-sm">
+      <thead class="bg-green-800 text-white sticky top-0">
+        <tr>
+          <th class="px-3 py-2">Date</th>
+          <th class="px-3 py-2">Input</th>
+          <th class="px-3 py-2">Output Semi</th>
+          <th class="px-3 py-2">Shells</th>
+          <th class="px-3 py-2">Mould</th>
+          <th class="px-3 py-2">Waste Build</th>
+          <th class="px-3 py-2">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in semi_entries %}
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">{{ entry.date }}</td>
+          <td class="px-3 py-2">{{ entry.input_rcn }}</td>
+          <td class="px-3 py-2">{{ entry.output_semi }}</td>
+          <td class="px-3 py-2">{{ entry.shells }}</td>
+          <td class="px-3 py-2">{{ entry.mould }}</td>
+          <td class="px-3 py-2">{{ entry.waste_build }}</td>
+          <td class="px-3 py-2">{{ entry.total }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Similar updates for other tables with overflow-y-auto and max-h-64 -->
+<div class="mb-6">
+  <h2 class="text-xl font-bold mb-2">Drying Entries</h2>
+  <a href="{% url 'warehouse:drying_entry_create' consignment.pk %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-2 inline-block">+ Add Drying Entry</a>
+  <div class="overflow-y-auto max-h-64">
+    <table class="w-full table-auto bg-white shadow rounded text-sm">
+      <thead class="bg-green-800 text-white sticky top-0">
+        <tr>
+          <th class="px-3 py-2">Date</th>
+          <th class="px-3 py-2">Input Semi</th>
+          <th class="px-3 py-2">Output Dried</th>
+          <th class="px-3 py-2">Moisture Loss</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in drying_entries %}
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">{{ entry.date }}</td>
+          <td class="px-3 py-2">{{ entry.input_semi }}</td>
+          <td class="px-3 py-2">{{ entry.output_dried }}</td>
+          <td class="px-3 py-2">{{ entry.moisture_loss }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Peeling Entries, Grading Entries, Packaging Entries, Sales Entries with similar overflow-y-auto max-h-64 -->
+
+<div class="mb-6">
+  <h2 class="text-xl font-bold mb-2">Peeling Entries (Dehusking)</h2>
+  <a href="{% url 'warehouse:dehusking_entry_create' consignment.pk %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-2 inline-block">+ Add Peeling Entry</a>
+  <div class="overflow-y-auto max-h-64">
+    <table class="w-full table-auto bg-white shadow rounded text-sm">
+      <thead class="bg-green-800 text-white sticky top-0">
+        <tr>
+          <th class="px-3 py-2">Date</th>
+          <th class="px-3 py-2">KG INN</th>
+          <th class="px-3 py-2">WHOLE</th>
+          <th class="px-3 py-2">WS</th>
+          <th class="px-3 py-2">LWP</th>
+          <th class="px-3 py-2">SWP</th>
+          <th class="px-3 py-2">WB</th>
+          <th class="px-3 py-2">SK1</th>
+          <th class="px-3 py-2">SK2</th>
+          <th class="px-3 py-2">DWT</th>
+          <th class="px-3 py-2">SW</th>
+          <th class="px-3 py-2">HUSK</th>
+          <th class="px-3 py-2">MOULD</th>
+          <th class="px-3 py-2">TOTAL</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in dehusking_entries %}
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">{{ entry.date }}</td>
+          <td class="px-3 py-2">{{ entry.kg_inn }}</td>
+          <td class="px-3 py-2">{{ entry.whole }}</td>
+          <td class="px-3 py-2">{{ entry.ws }}</td>
+          <td class="px-3 py-2">{{ entry.lwp }}</td>
+          <td class="px-3 py-2">{{ entry.swp }}</td>
+          <td class="px-3 py-2">{{ entry.wb }}</td>
+          <td class="px-3 py-2">{{ entry.sk1 }}</td>
+          <td class="px-3 py-2">{{ entry.sk2 }}</td>
+          <td class="px-3 py-2">{{ entry.dwt }}</td>
+          <td class="px-3 py-2">{{ entry.sw }}</td>
+          <td class="px-3 py-2">{{ entry.husk }}</td>
+          <td class="px-3 py-2">{{ entry.mould }}</td>
+          <td class="px-3 py-2">{{ entry.total }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mb-6">
+  <h2 class="text-xl font-bold mb-2">Grading Entries</h2>
+  <a href="{% url 'warehouse:grade_entry_create' consignment.pk %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-2 inline-block">+ Add Grading Entry</a>
+  <div class="overflow-y-auto max-h-64">
+    <table class="w-full table-auto bg-white shadow rounded text-sm">
+      <thead class="bg-green-800 text-white sticky top-0">
+        <tr>
+          <th class="px-3 py-2">Date</th>
+          <th class="px-3 py-2">KG INN</th>
+          <th class="px-3 py-2">W180</th>
+          <th class="px-3 py-2">W240</th>
+          <th class="px-3 py-2">W320</th>
+          <th class="px-3 py-2">WB</th>
+          <th class="px-3 py-2">LWP</th>
+          <th class="px-3 py-2">LWP2</th>
+          <th class="px-3 py-2">LWP3</th>
+          <th class="px-3 py-2">WS</th>
+          <th class="px-3 py-2">SK1</th>
+          <th class="px-3 py-2">SK2</th>
+          <th class="px-3 py-2">SWP</th>
+          <th class="px-3 py-2">DWT</th>
+          <th class="px-3 py-2">Scotch</th>
+          <th class="px-3 py-2">West</th>
+          <th class="px-3 py-2">HP</th>
+          <th class="px-3 py-2">Browm</th>
+          <th class="px-3 py-2">Mould</th>
+          <th class="px-3 py-2">Husk (Magnda)</th>
+          <th class="px-3 py-2">TOTAL</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in grade_entries %}
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">{{ entry.date }}</td>
+          <td class="px-3 py-2">{{ entry.kg_inn|default:"0" }}</td> <!-- Assuming kg_inn is added to GradeEntry model -->
+          <td class="px-3 py-2">{{ entry.w180|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.w240|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.w320|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.wb|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.lwp|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.lwp2|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.lwp3|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.ws|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.sk1|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.sk2|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.swp|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.dwt|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.scotch|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.west|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.hp|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.browm|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.mould|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.husk_magnda|default:"0" }}</td>
+          <td class="px-3 py-2">{{ entry.total|default:"0" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mb-6">
+  <h2 class="text-xl font-bold mb-2">Packaging Entries</h2>
+  <a href="{% url 'warehouse:packaging_entry_create' consignment.pk %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-2 inline-block">+ Add Packaging Entry</a>
+  <div class="overflow-y-auto max-h-64">
+    <table class="w-full table-auto bg-white shadow rounded text-sm">
+      <thead class="bg-green-800 text-white sticky top-0">
+        <tr>
+          <th class="px-3 py-2">Date</th>
+          <th class="px-3 py-2">Grade</th>
+          <th class="px-3 py-2">KG</th>
+          <th class="px-3 py-2">Boxes</th>
+          <th class="px-3 py-2">Percentage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in packaging_entries %}
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">{{ entry.date }}</td>
+          <td class="px-3 py-2">{{ entry.grade }}</td>
+          <td class="px-3 py-2">{{ entry.kg }}</td>
+          <td class="px-3 py-2">{{ entry.boxes }}</td>
+          <td class="px-3 py-2">{{ entry.percentage }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mb-6">
+  <h2 class="text-xl font-bold mb-2">Sales Entries</h2>
+  <a href="{% url 'warehouse:sales_entry_create' consignment.pk %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-2 inline-block">+ Add Sales Entry</a>
+  <div class="overflow-y-auto max-h-64">
+    <table class="w-full table-auto bg-white shadow rounded text-sm">
+      <thead class="bg-green-800 text-white sticky top-0">
+        <tr>
+          <th class="px-3 py-2">Date</th>
+          <th class="px-3 py-2">Buyer</th>
+          <th class="px-3 py-2">Quantity KG</th>
+          <th class="px-3 py-2">Price per KG</th>
+          <th class="px-3 py-2">Total Paid</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in sales_entries %}
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">{{ entry.date }}</td>
+          <td class="px-3 py-2">{{ entry.buyer }}</td>
+          <td class="px-3 py-2">{{ entry.quantity_kg }}</td>
+          <td class="px-3 py-2">{{ entry.price_per_kg }}</td>
+          <td class="px-3 py-2">{{ entry.total_paid }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if report and consignment.status == 'closed' %}
+<div class="mb-6">
+  <h2 class="text-xl font-bold mb-2">Summary (Reviewing Grading)</h2>
+  <div class="overflow-y-auto max-h-64">
+    <table class="w-full table-auto bg-white shadow rounded text-sm">
+      <thead class="bg-green-800 text-white sticky top-0">
+        <tr>
+          <th class="px-3 py-2">Category</th>
+          <th class="px-3 py-2">Subcategory</th>
+          <th class="px-3 py-2">Weight</th>
+          <th class="px-3 py-2">Total Weight</th>
+          <th class="px-3 py-2">Percentage</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2" rowspan="4">AS WHOLE</td>
+          <td class="px-3 py-2">Whole</td>
+          <td class="px-3 py-2">{{ grade_sums.whole_weight }}</td>
+          <td class="px-3 py-2">{{ grade_sums.as_whole }}</td>
+          <td class="px-3 py-2">{{ as_whole_pct }}%</td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">Ws</td>
+          <td class="px-3 py-2">{{ grade_sums.ws_weight }}</td>
+          <td rowspan="3"></td>
+          <td rowspan="3"></td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">wb</td>
+          <td class="px-3 py-2">{{ grade_sums.wb_weight }}</td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">sk1</td>
+          <td class="px-3 py-2">{{ grade_sums.sk1_weight }}</td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2" rowspan="3">AS PIECES</td>
+          <td class="px-3 py-2">LWP</td>
+          <td class="px-3 py-2">{{ grade_sums.lwp_weight }}</td>
+          <td class="px-3 py-2">{{ grade_sums.as_pieces }}</td>
+          <td class="px-3 py-2">{{ as_pieces_pct }}%</td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">SWP</td>
+          <td class="px-3 py-2">{{ grade_sums.swp_weight }}</td>
+          <td rowspan="2"></td>
+          <td rowspan="2"></td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">DWT</td>
+          <td class="px-3 py-2">{{ grade_sums.dwt_weight }}</td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2" rowspan="2">AS DOTS</td>
+          <td class="px-3 py-2">SK 2</td>
+          <td class="px-3 py-2">{{ grade_sums.sk2_weight }}</td>
+          <td class="px-3 py-2">{{ grade_sums.as_dots }}</td>
+          <td class="px-3 py-2">{{ as_dots_pct }}%</td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">MOULD</td>
+          <td class="px-3 py-2">{{ grade_sums.mould_weight }}</td>
+          <td rowspan="1"></td>
+          <td rowspan="1"></td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">AS HUSK</td>
+          <td class="px-3 py-2">HUSK (Magnda)</td>
+          <td class="px-3 py-2">{{ grade_sums.husk_weight }}</td>
+          <td class="px-3 py-2">{{ grade_sums.as_husk }}</td>
+          <td class="px-3 py-2">{{ as_husk_pct }}%</td>
+        </tr>
+        <tr class="border-t text-center">
+          <td class="px-3 py-2">EXPECTED OUTCOME</td>
+          <td class="px-3 py-2"></td>
+          <td class="px-3 py-2"></td>
+          <td class="px-3 py-2">{{ expected_outcome }}</td>
+          <td class="px-3 py-2">{{ expected_outcome_pct }}%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Existing report tables: Processing Summary, Waste Breakdown, Grade Breakdown, Cost, Revenue, etc. -->
+{% endif %}
+
+<!-- Print Button -->
+<button onclick="window.print()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm mb-4">Print Page</button>
+{% endblock %}

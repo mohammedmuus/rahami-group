@@ -1,0 +1,116 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Print QR Code</title>
+    <link rel="icon" type="image/png" href="{% static 'images/faviconrag.png' %}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: white;
+            text-align: center;
+            padding-top: 40px;
+        }
+        .qr-box {
+            display: inline-block;
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        img {
+            height: 220px;
+        }
+        table {
+            width: 90%;
+            margin: 0 auto 30px auto;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #888;
+            padding: 8px;
+        }
+        th {
+            background-color: #f3f3f3;
+        }
+        h2, h3 {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="qr-box">
+        <h2>Farmer: {{ trace.farmer.firstName }} {{ trace.farmer.lastName }}</h2>
+        {% if trace.qr_code_image %}
+            <img src="{{ trace.qr_code_image.url }}" alt="QR Code">
+        {% else %}
+            <p>No QR Code available.</p>
+        {% endif %}
+    </div>
+
+    <!-- Farmer Info -->
+    <h3>Farmer Details</h3>
+    <table>
+        <tr><th>Phone</th><td>{{ trace.farmer.phoneNumber }}</td></tr>
+        <tr><th>Gender</th><td>{{ trace.farmer.gender }}</td></tr>
+        <tr><th>Location</th><td>{{ trace.farmer.gpsLocation }}</td></tr>
+        <tr><th>National ID</th><td>{{ trace.farmer.nationalId }}</td></tr>
+        <tr><th>Farmer Group</th><td>{{ trace.farmer.farmerGroup|default:"-" }}</td></tr>
+        <tr><th>Land Size</th><td>{{ trace.farmer.landSize }} acres</td></tr>
+        <tr><th>Crop Type</th><td>{{ trace.farmer.cropType }}</td></tr>
+        <tr><th>Registered</th><td>{{ trace.farmer.registrationDate }}</td></tr>
+    </table>
+
+    <!-- Batch Summary -->
+    <h3>Batch Summary (All Deliveries)</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Batch</th>
+                <th>Type</th>
+                <th>Total Delivered (kg)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in batches %}
+            <tr>
+                <td>{{ b.batch }}</td>
+                <td>{{ b.delivery_type }}</td>
+                <td>{{ b.total_weight }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="italic text-gray-500">No deliveries available</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Delivery Table -->
+    <h3>Recent Deliveries</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Warehouse</th>
+                <th>Batch</th>
+                <th>Type</th>
+                <th>Grade</th>
+                <th>Moisture</th>
+                <th>Weight (kg)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in deliveries %}
+            <tr>
+                <td>{{ d.date_delivered }}</td>
+                <td>{{ d.warehouse.name }}</td>
+                <td>{{ d.get_batch_display }}</td>
+                <td>{{ d.get_delivery_type_display }}</td>
+                <td>{{ d.grade }}</td>
+                <td>{{ d.moisture_content }}%</td>
+                <td>{{ d.weight_kg }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

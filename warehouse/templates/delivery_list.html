@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load get_item %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">Deliveries</h1>
+<a href="{% url 'warehouse:delivery_create' %}" class="bg-green-600 text-white px-3 py-1 rounded text-sm mb-4 inline-block">+ Add Delivery</a>
+<a href="{% url 'warehouse:ware_house' %}" class="bg-blue-600 text-white px-3 py-1 rounded text-sm">← Back to Warehouse Dashboard</a>
+
+<!-- Batch Summaries -->
+<div class="mb-6">
+  <h2 class="font-bold text-lg mb-2">Batch Summaries</h2>
+  <div class="overflow-x-auto">
+    <table class="min-w-max bg-white rounded shadow">
+      <thead class="bg-green-800 text-white">
+        <tr>
+          <th class="py-2 px-3">Batch</th>
+          <th class="py-2 px-3">Type</th>
+          <th class="py-2 px-3">Total Delivered (kg)</th>
+          <th class="py-2 px-3">Consigned (kg)</th>
+          <th class="py-2 px-3">Remaining (kg)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in batches %}
+        <tr class="text-center border-t">
+          <td class="py-2 px-3">{{ b.batch }}</td>
+          <td class="py-2 px-3">{{ b.delivery_type }}</td>
+          <td class="py-2 px-3">{{ b.total_delivered }}</td>
+          <td class="py-2 px-3">{{ b.consigned }}</td>
+          <td class="py-2 px-3">{{ b.remaining }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Deliveries Table -->
+<div class="w-full overflow-x-auto">
+  <div class="overflow-y-auto max-h-72 md:max-h-[30rem]">
+    <table class="min-w-full bg-white rounded shadow">
+      <thead class="bg-green-800 text-white">
+        <tr>
+          <th class="py-2 px-4">Farmer</th>
+          <th class="py-2 px-4">AMCO</th>
+          <th class="py-2 px-4">Warehouse</th>
+          <th class="py-2 px-4">Batch</th>
+          <th class="py-2 px-4">Type</th>
+          <th class="py-2 px-4">Date</th>
+          <th class="py-2 px-4">Weight (kg)</th>
+          <th class="py-2 px-4">Grade</th>
+          <th class="py-2 px-4">Moisture %</th>
+          <th class="py-2 px-4">Farmer Batch Remaining (kg)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in page_obj %}
+        {% with fw=farmer_weights|get_item:d.farmer.farmerId|add:"-"|add:d.batch|add:"-"|add:d.delivery_type %}
+        <tr class="text-center border-t">
+          <td class="py-2 px-4">{{ d.farmer }}</td>
+          <td class="py-2 px-4">{{ d.amco }}</td>
+          <td class="py-2 px-4">{{ d.warehouse }}</td>
+          <td class="py-2 px-4">{{ d.get_batch_display }}</td>
+          <td class="py-2 px-4">{{ d.get_delivery_type_display }}</td>
+          <td class="py-2 px-4">{{ d.date_delivered }}</td>
+          <td class="py-2 px-4">{{ d.weight_kg }}</td>
+          <td class="py-2 px-4">{{ d.grade }}</td>
+          <td class="py-2 px-4">{{ d.moisture_content }}</td>
+          <td class="py-2 px-4">{% if fw %}{{ fw.remaining|floatformat:2 }}{% else %}-{% endif %}</td>
+        </tr>
+        {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="mt-4 flex justify-center space-x-1">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">&laquo;</a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="px-3 py-1 bg-green-600 text-white rounded">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?page={{ num }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">&raquo;</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% comment %}
+You may need to add a simple custom template filter for farmer_weights dict access:
+# templatetags/get_item.py
+from django import template
+register = template.Library()
+@register.filter
+def get_item(dictionary, key):
+    return dictionary.get(key)
+{% endcomment %}

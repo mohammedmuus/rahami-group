@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="max-w-7xl mx-auto p-6 bg-gray-50 min-h-screen">
+  <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+    <!-- Header -->
+    <div class="flex items-center gap-3 mb-6">
+      <svg xmlns="http://www.w3.org/2000/svg" class="text-green-600" width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-4h6v4m-6 4h6m1 0a1 1 0 001-1v-6a1 1 0 00-1-1H8a1 1 0 00-1 1v6a1 1 0 001 1h1zM9 7h6M9 3h6m1 0a1 1 0 011 1v2a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1h1z"/>
+      </svg>
+      <h1 class="text-3xl font-bold text-gray-800">Generate Invoice</h1>
+    </div>
+
+    <!-- Form -->
+    <form method="POST" id="invoiceForm" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      {% csrf_token %}
+
+      <!-- Product Type -->
+      <div>
+        <label for="id_product_type" class="block text-sm font-medium text-gray-700 mb-2">Select Product Type</label>
+        {{ form.product_type }}
+      </div>
+
+      <!-- Allocation (hidden by default) -->
+      <div id="allocation-div" class="hidden">
+        <label for="id_allocation" class="block text-sm font-medium text-gray-700 mb-2">Select Allocation</label>
+        {{ form.allocation }}
+      </div>
+
+      <!-- Order (hidden by default) -->
+      <div id="order-div" class="hidden">
+        <label for="id_order" class="block text-sm font-medium text-gray-700 mb-2">Select Order</label>
+        {{ form.order }}
+      </div>
+
+      <!-- Submit -->
+      <button type="submit"
+              class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded shadow transition duration-150">
+        Generate Invoice
+      </button>
+    </form>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+  function toggleForm(productType) {
+      var allocationDiv = $('#allocation-div');
+      var orderDiv = $('#order-div');
+      var allocationSelect = $('#id_allocation');
+      var orderSelect = $('#id_order');
+
+      if (productType === 'cashew') {
+          allocationDiv.removeClass('hidden').addClass('block');
+          orderDiv.removeClass('block').addClass('hidden');
+          allocationSelect.prop('required', true);
+          orderSelect.prop('required', false);
+      } else {
+          allocationDiv.removeClass('block').addClass('hidden');
+          orderDiv.removeClass('hidden').addClass('block');
+          allocationSelect.prop('required', false);
+          orderSelect.prop('required', true);
+      }
+  }
+
+  $(document).ready(function() {
+      var productSelect = $('#id_product_type');
+      if (productSelect.length) {
+          productSelect.on('change', function() {
+              toggleForm($(this).val());
+          });
+          // Trigger initial toggle based on current selection
+          toggleForm(productSelect.val() || 'cashew');
+      }
+  });
+</script>
+{% endblock %}

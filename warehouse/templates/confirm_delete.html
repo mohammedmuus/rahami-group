@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-xl mx-auto mt-10 p-6 bg-white shadow rounded text-center">
+  <h2 class="text-xl font-semibold mb-4">Confirm Delete</h2>
+  <p class="mb-6">Are you sure you want to delete Traceability <strong>{{ trace.trace_id }}</strong>?</p>
+
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded">Yes, Delete</button>
+    <a href="{% url 'warehouse:traceability_list' %}" class="ml-4 text-blue-600 hover:underline">Cancel</a>
+  </form>
+</div>
+{% endblock %}
